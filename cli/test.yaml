@@ -7413,6 +7413,30 @@
   error: |
     @base64d cannot be applied to ":": illegal base64 data at input byte 0
 
+- name: format strings in object keys
+  args:
+    - -c
+    - '{@base64 "\(.a)": 1, @text "b": 2, @json "c\(.a)", @html "\(.a)<": 3}'
+  input: '{"a":"<x>","c\"<x>\"":4}'
+  expected: |
+    {"&lt;x&gt;<":3,"PHg+":1,"b":2,"c\"<x>\"":4}
+
+- name: format strings in object pattern keys
+  args:
+    - -c
+    - '. as {@base64 "\(.a)": $x, @text "a": $y} | [$x, $y]'
+  input: '{"a":"x","eA==":1}'
+  expected: |
+    [1,"x"]
+
+- name: format strings in indexing without brackets
+  args:
+    - -c
+    - '[.@base64 "\(.a)", .@text "a", .b.@json "\(.a)", .c?.@json "\(.a)"?]'
+  input: '{"a":"x","eA==":1,"b":{"\"x\"":2}}'
+  expected: |
+    [1,"x",2,null]
+
 - name: format strings not defined error
   args:
     - -n

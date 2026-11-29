@@ -15,7 +15,7 @@ import "slices"
 %type<value> expr term string stringparts suffix args ifelifs ifelse trycatch
 %type<value> objectkeyvals objectkeyval objectval
 %type<value> constterm constobject constobjectkeyvals constobjectkeyval constarray constarrayelems
-%type<token> tokIdentVariable tokIdentModuleIdent tokVariableModuleVariable tokKeyword objectkey
+%type<token> tokIdentVariable tokIdentModuleIdent tokVariableModuleVariable tokKeyword format objectkey
 %token<operator> tokAltOp tokUpdateOp tokCompareOp
 %token<token> tokOrOp tokAndOp tokModule tokImport tokInclude tokDef tokAs tokLabel tokBreak
 %token<token> tokNull tokTrue tokFalse
@@ -349,10 +349,6 @@ term
     {
         $$ = &Term{Type: TermTypeFormat, Format: $1}
     }
-    | tokFormat string
-    {
-        $$ = &Term{Type: TermTypeFormat, Format: $1, Str: $2.(*String)}
-    }
     | string
     {
         $$ = &Term{Type: TermTypeString, Str: $1.(*String)}
@@ -407,14 +403,21 @@ term
     }
 
 string
-    : tokString
+    : format tokString
     {
-        $$ = &String{Str: $1}
+        $$ = &String{Format: $1, Str: $2}
     }
-    | tokStringStart stringparts tokStringEnd
+    | format tokStringStart stringparts tokStringEnd
     {
-        $$ = &String{Queries: $2.([]*Query)}
+        $$ = &String{Format: $1, Queries: $3.([]*Query)}
     }
+
+format
+    :
+    {
+        $$ = ""
+    }
+    | tokFormat
 
 stringparts
     :

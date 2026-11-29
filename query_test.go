@@ -430,6 +430,9 @@ include "c" { d: [] };
 		`. as [$a, {$b, c: $c, "d": $d, (.e): $e, $f: [$g]}] ?// $h | $a`,
 		`. as {"a\(.b)c": $d} | $d`,
 		`"a\(.b)c\("d\(.e)f")g", @base64 "a\(.b)c", @json`,
+		`. as {@base64 "a\(.b)c": $d, @text "e": $f} | $d`,
+		`.@base64 "a\(.b)c".@text "d" | .e.@json "f\(.g)"?`,
+		`{@base64 "a\(.b)c": 1, @text "d", @json "e\(.f)"}`,
 		`.a."b".["c"]."d\(.e)f", . .a, 0 .a, ..[]`,
 		`{a: 1, "b": 2, "c\(.d)e": 3, (.f): 4, $g, h}`,
 	} {

@@ -626,7 +626,7 @@ func (c *compiler) compilePattern(vs [][2]int, p *Pattern) ([][2]int, error) {
 				}
 			} else if kv.KeyString != nil {
 				if key = kv.KeyString.Str; key == "" {
-					if err := c.compileString(kv.KeyString, nil); err != nil {
+					if err := c.compileString(kv.KeyString); err != nil {
 						return nil, err
 					}
 				}
@@ -862,9 +862,9 @@ func (c *compiler) compileTerm(e *Term) error {
 	case TermTypeUnary:
 		return c.compileUnary(e.Unary)
 	case TermTypeFormat:
-		return c.compileFormat(e.Format, e.Str)
+		return c.compileFormat(e.Format)
 	case TermTypeString:
-		return c.compileString(e.Str, nil)
+		return c.compileString(e.Str)
 	case TermTypeIf:
 		return c.compileIf(e.If)
 	case TermTypeTry:
@@ -1392,7 +1392,7 @@ func (c *compiler) compileObjectKeyVal(v [2]int, kv *ObjectKeyVal) error {
 			}
 		} else {
 			c.append(&code{op: opload, v: v})
-			if err := c.compileString(key, nil); err != nil {
+			if err := c.compileString(key); err != nil {
 				return err
 			}
 			if kv.Val == nil {
@@ -1485,18 +1485,11 @@ func (c *compiler) compileUnary(e *Unary) error {
 	}
 }
 
-func (c *compiler) compileFormat(format string, str *String) error {
-	f := formatToFunc(format)
-	if f == nil {
-		f = &Func{
-			Name: "format",
-			Args: []*Query{{Term: &Term{Type: TermTypeString, Str: &String{Str: format[1:]}}}},
-		}
-	}
-	if str == nil {
-		return c.compileFunc(f)
-	}
-	return c.compileString(str, f)
+func (c *compiler) compileFormat(format string) error {
+	return c.compileString(&String{
+		Format:  format,
+		Queries: []*Query{{Term: &Term{Type: TermTypeIdentity}}},
+	})
 }
 
 func formatToFunc(format string) *Func {
@@ -1526,13 +1519,19 @@ func formatToFunc(format string) *Func {
 	}
 }
 
-func (c *compiler) compileString(s *String, f *Func) error {
+func (c *compiler) compileString(s *String) error {
 	if s.Queries == nil {
 		c.append(&code{op: opconst, v: s.Str})
 		return nil
 	}
-	if f == nil {
-		f = &Func{Name: "tostring"}
+	f := &Func{Name: "tostring"}
+	if s.Format != "" {
+		if f = formatToFunc(s.Format); f == nil {
+			f = &Func{
+				Name: "format",
+				Args: []*Query{{Term: &Term{Type: TermTypeString, Str: &String{Str: s.Format[1:]}}}},
+			}
+		}
 	}
 	var q *Query
 	for _, e := range s.Queries {

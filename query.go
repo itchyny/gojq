@@ -210,10 +210,6 @@ func (e *Term) writeTo(s *strings.Builder) {
 		e.Unary.writeTo(s)
 	case TermTypeFormat:
 		s.WriteString(e.Format)
-		if e.Str != nil {
-			s.WriteByte(' ')
-			e.Str.writeTo(s)
-		}
 	case TermTypeString:
 		e.Str.writeTo(s)
 	case TermTypeIf:
@@ -499,6 +495,7 @@ func (e *Func) writeTo(s *strings.Builder) {
 
 // String ...
 type String struct {
+	Format  string
 	Str     string
 	Queries []*Query
 }
@@ -510,6 +507,10 @@ func (e *String) String() string {
 }
 
 func (e *String) writeTo(s *strings.Builder) {
+	if e.Format != "" {
+		s.WriteString(e.Format)
+		s.WriteByte(' ')
+	}
 	if e.Queries == nil {
 		jsonEncodeString(s, e.Str)
 		return
