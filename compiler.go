@@ -25,7 +25,7 @@ type compiler struct {
 	scopes        []*scopeinfo
 	scopecnt      int
 	regexpCache   sync.Map
-	importing     map[string]bool
+	importing     map[string]struct{}
 }
 
 // Code is a compiled jq query.
@@ -164,13 +164,13 @@ func (c *compiler) compileImport(i *Import) error {
 		return nil
 	}
 	path = filepath.Clean(path)
-	if c.importing[path] {
+	if _, ok := c.importing[path]; ok {
 		return fmt.Errorf("circular import of %q", path)
 	}
 	if c.importing == nil {
-		c.importing = map[string]bool{}
+		c.importing = map[string]struct{}{}
 	}
-	c.importing[path] = true
+	c.importing[path] = struct{}{}
 	defer delete(c.importing, path)
 	var q *Query
 	var err error
