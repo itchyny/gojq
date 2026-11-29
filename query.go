@@ -501,6 +501,7 @@ func (e *Func) writeTo(s *strings.Builder) {
 type String struct {
 	Str     string
 	Queries []*Query
+	Format  string
 }
 
 func (e *String) String() string {
@@ -510,6 +511,10 @@ func (e *String) String() string {
 }
 
 func (e *String) writeTo(s *strings.Builder) {
+	if e.Format != "" {
+		s.WriteString(e.Format)
+		s.WriteByte(' ')
+	}
 	if e.Queries == nil {
 		jsonEncodeString(s, e.Str)
 		return

@@ -132,140 +132,143 @@ var yyExca = [...]int16{
 	-1, 1,
 	1, -1,
 	-2, 0,
-	-1, 139,
+	-1, 140,
 	5, 0,
 	-2, 27,
-	-1, 142,
+	-1, 143,
 	6, 0,
 	-2, 30,
-	-1, 194,
-	58, 114,
-	-2, 49,
+	-1, 197,
+	58, 117,
+	-2, 50,
 }
 
 const yyPrivate = 57344
 
-const yyLast = 782
+const yyLast = 806
 
 var yyAct = [...]int16{
-	79, 129, 174, 195, 103, 10, 210, 190, 175, 128,
-	135, 32, 5, 93, 102, 108, 48, 179, 180, 181,
-	130, 74, 50, 6, 227, 74, 158, 74, 110, 15,
-	98, 246, 97, 99, 115, 177, 123, 178, 104, 120,
-	226, 186, 157, 114, 74, 245, 243, 131, 74, 179,
-	180, 181, 122, 132, 73, 75, 265, 182, 73, 75,
-	73, 75, 219, 6, 116, 117, 118, 177, 282, 178,
-	204, 225, 253, 203, 127, 256, 133, 73, 75, 254,
-	234, 73, 75, 233, 207, 224, 136, 206, 280, 182,
-	240, 279, 229, 74, 186, 6, 237, 153, 74, 242,
-	156, 74, 148, 149, 228, 160, 161, 151, 159, 150,
-	126, 138, 139, 140, 141, 142, 143, 144, 145, 146,
-	147, 125, 124, 198, 74, 45, 73, 75, 183, 184,
-	239, 73, 75, 188, 73, 75, 137, 191, 199, 50,
-	173, 162, 92, 185, 192, 278, 74, 119, 252, 200,
-	74, 186, 77, 202, 74, 205, 76, 73, 75, 43,
-	44, 17, 95, 94, 214, 96, 74, 212, 80, 74,
-	104, 244, 218, 209, 196, 197, 216, 217, 91, 73,
-	75, 43, 44, 73, 75, 221, 222, 73, 75, 211,
-	211, 112, 113, 213, 230, 215, 165, 168, 273, 73,
-	75, 96, 73, 75, 136, 236, 231, 74, 238, 267,
-	271, 74, 81, 82, 85, 83, 84, 260, 261, 74,
-	9, 167, 88, 89, 90, 247, 170, 248, 171, 169,
-	250, 251, 191, 134, 78, 249, 3, 223, 255, 192,
-	73, 75, 25, 262, 263, 24, 257, 258, 220, 264,
-	176, 270, 73, 75, 47, 266, 86, 87, 88, 89,
-	90, 268, 269, 232, 85, 83, 84, 272, 101, 211,
-	211, 275, 276, 85, 164, 277, 81, 82, 85, 83,
-	84, 281, 52, 53, 54, 55, 56, 57, 58, 59,
-	60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
-	70, 71, 72, 106, 107, 259, 86, 87, 88, 89,
-	90, 43, 44, 241, 155, 86, 87, 88, 89, 90,
-	86, 87, 88, 89, 90, 16, 121, 14, 37, 21,
-	22, 23, 33, 189, 105, 187, 201, 34, 208, 35,
-	36, 39, 41, 40, 42, 19, 20, 28, 31, 43,
-	44, 7, 8, 4, 2, 81, 82, 85, 83, 84,
-	1, 29, 30, 0, 166, 85, 18, 84, 0, 27,
-	0, 154, 38, 0, 152, 26, 52, 53, 54, 55,
-	56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
-	66, 67, 68, 69, 70, 71, 72, 106, 107, 86,
-	87, 88, 89, 90, 0, 43, 44, 86, 87, 88,
-	89, 90, 86, 87, 88, 89, 90, 11, 12, 16,
-	0, 14, 37, 21, 22, 23, 33, 0, 105, 0,
-	0, 34, 100, 35, 36, 39, 41, 40, 42, 19,
-	20, 28, 31, 43, 44, 74, 0, 0, 111, 0,
-	0, 0, 274, 13, 0, 29, 30, 0, 0, 0,
-	18, 0, 13, 27, 0, 0, 38, 0, 16, 26,
-	14, 37, 21, 22, 23, 33, 0, 0, 73, 75,
-	34, 0, 35, 36, 39, 41, 40, 42, 19, 20,
-	28, 31, 43, 44, 74, 0, 0, 0, 0, 0,
-	0, 163, 0, 0, 29, 30, 0, 0, 0, 18,
-	0, 0, 27, 0, 0, 38, 0, 235, 26, 16,
-	0, 14, 37, 21, 22, 23, 33, 73, 75, 0,
-	0, 34, 0, 35, 36, 39, 41, 40, 42, 19,
-	20, 28, 31, 43, 44, 0, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, 29, 30, 0, 0, 0,
-	18, 0, 0, 27, 0, 0, 38, 0, 109, 26,
-	16, 0, 14, 37, 21, 22, 23, 33, 0, 0,
-	0, 0, 34, 0, 35, 36, 39, 41, 40, 42,
-	19, 20, 28, 31, 43, 44, 0, 0, 0, 0,
-	0, 0, 0, 0, 0, 0, 29, 30, 0, 0,
-	0, 18, 0, 0, 27, 0, 0, 38, 0, 0,
-	26, 52, 53, 54, 55, 56, 57, 58, 59, 60,
-	61, 62, 63, 64, 65, 66, 67, 68, 69, 70,
-	71, 72, 49, 0, 0, 0, 0, 0, 0, 0,
-	51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
-	61, 62, 63, 64, 65, 66, 67, 68, 69, 70,
-	71, 72, 49, 0, 0, 0, 0, 172, 0, 0,
-	51, 37, 21, 22, 23, 33, 0, 0, 0, 0,
-	34, 0, 35, 36, 39, 41, 40, 42, 19, 20,
-	28, 31, 43, 44, 0, 0, 0, 46, 0, 0,
-	0, 0, 0, 0, 29, 30, 0, 0, 0, 18,
-	0, 0, 27, 0, 0, 38, 0, 0, 26, 52,
-	53, 54, 55, 56, 57, 58, 59, 60, 61, 62,
-	63, 64, 65, 66, 67, 68, 69, 70, 71, 72,
-	106, 194, 0, 0, 0, 0, 0, 0, 43, 44,
+	79, 130, 176, 198, 103, 10, 213, 192, 177, 129,
+	136, 102, 5, 93, 131, 109, 48, 181, 182, 183,
+	231, 6, 50, 99, 181, 182, 183, 159, 111, 32,
+	124, 15, 97, 273, 116, 179, 230, 180, 74, 121,
+	261, 132, 179, 158, 180, 74, 123, 133, 98, 239,
+	74, 252, 238, 258, 74, 246, 104, 184, 74, 229,
+	233, 115, 223, 6, 184, 251, 117, 118, 119, 232,
+	6, 73, 75, 228, 128, 188, 134, 74, 73, 75,
+	249, 216, 288, 73, 75, 287, 137, 73, 75, 188,
+	207, 73, 75, 206, 248, 244, 161, 154, 263, 74,
+	157, 210, 242, 260, 209, 160, 164, 163, 127, 151,
+	73, 75, 126, 139, 140, 141, 142, 143, 144, 145,
+	146, 147, 148, 125, 290, 152, 74, 201, 74, 185,
+	186, 45, 73, 75, 190, 162, 74, 187, 193, 202,
+	50, 175, 138, 74, 92, 188, 286, 74, 149, 150,
+	203, 74, 43, 44, 205, 172, 208, 173, 171, 73,
+	75, 73, 75, 194, 95, 94, 218, 96, 215, 73,
+	75, 212, 74, 259, 222, 250, 73, 75, 220, 221,
+	73, 75, 77, 217, 73, 75, 74, 225, 226, 104,
+	170, 281, 214, 214, 74, 279, 76, 235, 120, 219,
+	80, 43, 44, 199, 200, 73, 75, 137, 241, 236,
+	17, 243, 88, 89, 90, 91, 278, 167, 275, 73,
+	75, 96, 74, 245, 9, 234, 135, 73, 75, 253,
+	237, 254, 267, 268, 256, 257, 193, 3, 78, 255,
+	113, 114, 85, 262, 84, 227, 25, 24, 214, 269,
+	270, 264, 224, 265, 178, 271, 47, 101, 166, 266,
+	272, 194, 274, 86, 87, 88, 89, 90, 276, 277,
+	247, 85, 83, 84, 156, 280, 214, 122, 214, 283,
+	284, 191, 189, 285, 86, 87, 88, 89, 90, 289,
+	52, 53, 54, 55, 56, 57, 58, 59, 60, 61,
+	62, 63, 64, 65, 66, 67, 68, 69, 70, 71,
+	72, 107, 108, 86, 87, 88, 89, 90, 105, 43,
+	44, 204, 7, 8, 4, 2, 81, 82, 85, 83,
+	84, 1, 0, 0, 0, 169, 81, 82, 85, 83,
+	84, 0, 106, 85, 0, 168, 211, 52, 53, 54,
+	55, 56, 57, 58, 59, 60, 61, 62, 63, 64,
+	65, 66, 67, 68, 69, 70, 71, 72, 107, 108,
+	86, 87, 88, 89, 90, 105, 43, 44, 0, 0,
+	86, 87, 88, 89, 90, 86, 87, 88, 89, 90,
+	16, 0, 14, 37, 21, 22, 23, 33, 0, 106,
+	0, 0, 34, 100, 35, 36, 39, 41, 40, 42,
+	19, 20, 28, 31, 43, 44, 112, 0, 74, 0,
+	0, 13, 0, 0, 0, 282, 29, 30, 0, 0,
+	13, 18, 0, 0, 27, 0, 155, 38, 0, 153,
+	26, 11, 12, 16, 0, 14, 37, 21, 22, 23,
+	33, 73, 75, 0, 0, 34, 0, 35, 36, 39,
+	41, 40, 42, 19, 20, 28, 31, 43, 44, 0,
+	0, 0, 0, 0, 81, 82, 85, 83, 84, 29,
+	30, 0, 0, 0, 18, 0, 0, 27, 0, 0,
+	38, 0, 16, 26, 14, 37, 21, 22, 23, 33,
+	0, 0, 0, 0, 34, 0, 35, 36, 39, 41,
+	40, 42, 19, 20, 28, 31, 43, 44, 86, 87,
+	88, 89, 90, 0, 0, 0, 0, 0, 29, 30,
+	0, 0, 0, 18, 0, 0, 27, 74, 0, 38,
+	0, 240, 26, 16, 165, 14, 37, 21, 22, 23,
+	33, 0, 0, 0, 0, 34, 0, 35, 36, 39,
+	41, 40, 42, 19, 20, 28, 31, 43, 44, 0,
+	73, 75, 0, 0, 0, 0, 0, 0, 0, 29,
+	30, 0, 0, 0, 18, 0, 0, 27, 0, 0,
+	38, 0, 110, 26, 16, 0, 14, 37, 21, 22,
+	23, 33, 0, 0, 0, 0, 34, 0, 35, 36,
+	39, 41, 40, 42, 19, 20, 28, 31, 43, 44,
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	29, 30, 0, 0, 0, 18, 0, 0, 27, 0,
+	0, 38, 0, 0, 26, 52, 53, 54, 55, 56,
+	57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
+	67, 68, 69, 70, 71, 72, 49, 0, 0, 0,
+	0, 0, 0, 0, 51, 52, 53, 54, 55, 56,
+	57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
+	67, 68, 69, 70, 71, 72, 49, 0, 0, 0,
+	0, 174, 0, 0, 51, 37, 21, 22, 23, 33,
+	0, 0, 0, 0, 34, 0, 35, 36, 39, 41,
+	40, 42, 19, 20, 28, 31, 43, 44, 0, 0,
+	0, 46, 0, 0, 0, 0, 0, 0, 29, 30,
+	0, 0, 0, 18, 0, 0, 27, 0, 0, 38,
+	0, 0, 26, 52, 53, 54, 55, 56, 57, 58,
+	59, 60, 61, 62, 63, 64, 65, 66, 67, 68,
+	69, 70, 71, 72, 107, 197, 0, 0, 0, 0,
+	0, 195, 43, 44, 0, 0, 0, 0, 0, 0,
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0, 193,
+	0, 0, 0, 0, 0, 196,
 }
 
 var yyPact = [...]int16{
-	227, -32768, -32768, -39, 407, 68, 644, -32768, -32768, -32768,
-	156, 120, 116, 558, 139, 272, 150, 109, 145, -32768,
-	-32768, -32768, -32768, -32768, -26, -32768, 369, 507, -32768, 666,
-	666, 123, -32768, 558, 666, 666, 666, 118, 558, -32768,
-	-32768, -32768, -32768, -32768, -32768, -32768, -32768, -11, -32768, 64,
-	63, 52, -32768, -32768, -32768, -32768, -32768, -32768, -32768, -32768,
+	228, -32768, -32768, -41, 431, 74, 668, -32768, -32768, -32768,
+	181, 160, 146, 582, 171, 470, 187, 111, 165, -32768,
+	-32768, -32768, -32768, -32768, -36, -32768, 340, 531, -32768, 690,
+	690, 116, -32768, 582, 690, 690, 690, 169, 582, -32768,
+	-32768, -32768, -32768, -32768, -32768, -32768, -32768, -17, -32768, 65,
+	54, 50, -32768, -32768, -32768, -32768, -32768, -32768, -32768, -32768,
 	-32768, -32768, -32768, -32768, -32768, -32768, -32768, -32768, -32768, -32768,
-	-32768, -32768, -32768, 558, -9, 558, 220, -39, -32768, 156,
-	90, 666, 666, 666, 666, 666, 666, 666, 666, 666,
-	666, 44, -32768, -32768, -32768, 145, 313, -32768, -32768, 558,
-	-32768, -21, -32768, 50, 47, 558, -32768, -32768, -32768, -32768,
-	80, 558, 109, 109, -32768, 481, 171, 351, 208, -32768,
-	137, 190, -32768, 614, 33, 33, 33, 156, 97, -32768,
-	-32768, -9, 722, 198, 146, 66, -32768, 558, 272, 258,
-	359, 267, 364, 172, 172, -32768, -32768, -32768, 558, 146,
-	-32768, -32768, -32768, 12, 558, 27, 156, -32768, 275, 666,
-	666, 133, -32768, 558, -32768, 666, -9, -9, -32768, -32768,
-	-32768, 558, -32768, -32768, -32768, -32768, -32768, -32768, -32768, -32768,
-	-32768, -32768, 1, -32768, -32768, 558, 233, 24, -32768, -23,
-	-32768, 46, 34, 558, -32768, -39, -32768, -32768, -32768, 156,
-	206, 23, -32768, -32768, 456, 35, -32768, 558, -32768, -32768,
-	84, 272, 84, 32, 156, -32768, 40, -13, 111, -32768,
-	-16, -32768, 156, -9, -32768, -9, -32768, 722, -9, -9,
-	88, 15, -32768, 21, 146, -32768, 14, -32768, 156, 666,
-	666, 196, 558, 558, -32768, -32768, 33, -32768, -32768, -32768,
-	-32768, -32768, -2, -32768, 558, -32768, -32768, 84, 84, 186,
-	558, 558, 194, 153, -32768, -9, 141, -32768, 432, 156,
-	558, 558, -32768, -32768, 558, 85, 31, 156, -32768, -32768,
-	558, 8, -32768,
+	-32768, -32768, -32768, 582, -15, 582, 213, -41, -32768, 181,
+	96, 690, 690, 690, 690, 690, 690, 690, 690, 690,
+	690, 90, -32768, -32768, -32768, 165, 378, -32768, -32768, 582,
+	-32768, -20, -32768, 47, 38, 116, 582, -32768, -32768, -32768,
+	-32768, 45, 582, 111, 111, -32768, 524, 192, 332, 322,
+	-32768, 130, 119, -32768, 638, 8, 8, 8, 181, 91,
+	-32768, -32768, -15, 746, 209, 175, 70, -32768, 582, 470,
+	265, 236, 337, 215, 162, 162, -32768, -32768, -32768, 582,
+	175, -32768, -32768, -32768, 32, 582, 44, 181, -32768, 283,
+	690, 690, 23, 123, -32768, 582, -32768, 690, -15, -15,
+	-32768, -32768, -32768, 582, -32768, -32768, -32768, -32768, -32768, -32768,
+	-32768, -32768, -32768, -32768, 1, -32768, -32768, 582, 241, 12,
+	-32768, -27, -32768, 11, 2, 116, 582, -32768, -41, -32768,
+	-32768, -32768, 181, 173, -8, -32768, -32768, 480, 41, -32768,
+	582, -32768, -32768, 49, 470, 49, 690, -3, 181, -32768,
+	35, 21, 115, -32768, 4, -32768, 181, -15, -32768, -15,
+	-32768, 746, -15, -15, -5, 113, 46, -32768, -18, 175,
+	-32768, 37, -32768, 181, 690, 49, 690, 211, 582, 582,
+	-32768, -32768, 8, -32768, -32768, -32768, -32768, -32768, -15, -25,
+	-32768, 582, -32768, -32768, 49, 49, 195, 582, 582, 159,
+	138, -32768, -32768, -15, 134, -32768, 405, 181, 582, 582,
+	-32768, -32768, 582, 86, 25, 181, -32768, -32768, 582, 64,
+	-32768,
 }
 
 var yyPgo = [...]int16{
-	0, 360, 354, 353, 352, 10, 351, 220, 448, 336,
-	0, 9, 1, 335, 333, 7, 29, 161, 11, 326,
-	13, 314, 313, 305, 274, 268, 14, 6, 2, 8,
-	254, 16, 250, 248, 3, 245, 242, 15, 4,
+	0, 331, 325, 324, 323, 10, 322, 224, 416, 321,
+	0, 9, 1, 282, 281, 7, 31, 210, 29, 277,
+	13, 274, 270, 259, 258, 257, 11, 6, 2, 8,
+	256, 16, 254, 252, 3, 247, 246, 15, 4,
 }
 
 var yyR1 = [...]int8{
@@ -274,17 +277,18 @@ var yyR1 = [...]int8{
 	10, 10, 10, 10, 10, 10, 16, 16, 16, 16,
 	16, 16, 16, 16, 16, 16, 16, 11, 11, 12,
 	12, 12, 13, 13, 14, 14, 15, 15, 15, 15,
+	15, 17, 17, 17, 17, 17, 17, 17, 17, 17,
 	17, 17, 17, 17, 17, 17, 17, 17, 17, 17,
 	17, 17, 17, 17, 17, 17, 17, 17, 17, 17,
-	17, 17, 17, 17, 17, 17, 17, 17, 17, 17,
-	17, 17, 17, 17, 18, 18, 19, 19, 19, 35,
-	35, 36, 36, 20, 20, 20, 20, 20, 21, 21,
-	22, 22, 23, 23, 24, 24, 25, 25, 26, 26,
-	26, 26, 26, 38, 38, 38, 27, 27, 28, 28,
-	28, 28, 28, 28, 28, 29, 29, 29, 30, 30,
-	31, 31, 31, 32, 32, 33, 33, 37, 37, 37,
+	17, 17, 17, 17, 17, 18, 18, 19, 19, 19,
+	35, 35, 36, 36, 20, 20, 20, 20, 20, 21,
+	21, 22, 22, 23, 23, 24, 24, 25, 25, 26,
+	26, 26, 26, 26, 26, 26, 38, 38, 38, 27,
+	27, 28, 28, 28, 28, 28, 28, 28, 29, 29,
+	29, 30, 30, 31, 31, 31, 32, 32, 33, 33,
 	37, 37, 37, 37, 37, 37, 37, 37, 37, 37,
-	37, 37, 37, 37, 37, 37, 37, 37,
+	37, 37, 37, 37, 37, 37, 37, 37, 37, 37,
+	37,
 }
 
 var yyR2 = [...]int8{
@@ -292,18 +296,19 @@ var yyR2 = [...]int8{
 	1, 1, 0, 2, 5, 8, 1, 3, 1, 1,
 	2, 3, 5, 4, 3, 1, 3, 3, 3, 3,
 	3, 3, 3, 3, 3, 3, 1, 1, 4, 1,
-	3, 3, 1, 3, 1, 3, 3, 3, 5, 1,
-	1, 1, 1, 2, 2, 1, 1, 1, 1, 4,
-	1, 2, 3, 4, 2, 3, 1, 2, 2, 1,
-	2, 1, 7, 3, 9, 9, 11, 2, 3, 2,
-	2, 2, 3, 3, 1, 3, 0, 2, 4, 1,
-	1, 1, 1, 2, 3, 4, 4, 5, 1, 3,
-	0, 5, 0, 2, 0, 2, 1, 3, 3, 3,
-	5, 1, 1, 1, 1, 1, 3, 1, 1, 1,
-	1, 1, 1, 1, 1, 2, 3, 4, 1, 3,
-	3, 3, 3, 2, 3, 1, 3, 1, 1, 1,
+	3, 3, 1, 3, 1, 3, 3, 3, 4, 5,
+	1, 1, 1, 1, 2, 2, 1, 1, 1, 1,
+	4, 1, 2, 3, 4, 2, 3, 1, 2, 2,
+	1, 2, 1, 7, 3, 9, 9, 11, 2, 3,
+	2, 2, 2, 3, 3, 1, 3, 0, 2, 4,
+	1, 1, 1, 1, 2, 3, 4, 4, 5, 1,
+	3, 0, 5, 0, 2, 0, 2, 1, 3, 3,
+	3, 4, 5, 1, 1, 2, 1, 1, 1, 3,
+	1, 1, 1, 1, 1, 1, 1, 1, 2, 3,
+	4, 1, 3, 3, 3, 3, 2, 3, 1, 3,
 	1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-	1, 1, 1, 1, 1, 1, 1, 1,
+	1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+	1,
 }
 
 var yyChk = [...]int16{
@@ -317,57 +322,59 @@ var yyChk = [...]int16{
 	25, 26, 27, 46, 13, 47, 36, 36, -7, -10,
 	29, 4, 5, 7, 8, 6, 48, 49, 50, 51,
 	52, 28, 33, -20, 54, 53, 56, -20, -18, 59,
-	63, -25, -26, -38, -18, 59, 28, 29, -37, 61,
-	-10, -8, -17, -17, -18, -10, -16, -16, -16, 29,
-	-10, -19, 63, 47, 58, 58, 58, -10, -11, -12,
-	29, 56, 62, -10, 13, -5, -29, 46, -16, -16,
-	-16, -16, -16, -16, -16, -16, -16, -16, 58, 59,
-	-20, -18, 61, -10, 58, -21, -10, 63, 47, 58,
-	58, -10, 61, 20, -24, 25, 13, 13, 60, 39,
-	36, 38, 63, -31, -28, -29, -32, 34, 36, 16,
-	17, 18, 56, -28, -28, 46, 54, -13, -12, -14,
-	-15, -38, -18, 59, 29, -34, 28, 29, 57, -10,
-	-10, -9, -34, 61, 58, -10, 60, 57, 63, -26,
-	-27, -16, -27, 60, -10, -16, -11, -11, -10, 61,
-	-33, -28, -10, 4, 61, 47, 63, 47, 58, 58,
-	-10, -5, 57, 60, 57, 61, -10, 61, -10, 46,
-	58, -22, 59, 59, 60, 61, 47, -12, -12, -15,
-	-12, -12, 60, 57, 58, -34, 61, -27, -27, -23,
-	21, 22, -10, -10, -28, 58, -10, 23, -10, -10,
-	57, 57, -12, 57, 20, -10, -10, -10, 60, 60,
-	57, -10, 60,
+	63, -25, -26, -38, -18, 35, 59, 28, 29, -37,
+	61, -10, -8, -17, -17, -18, -10, -16, -16, -16,
+	29, -10, -19, 63, 47, 58, 58, 58, -10, -11,
+	-12, 29, 56, 62, -10, 13, -5, -29, 46, -16,
+	-16, -16, -16, -16, -16, -16, -16, -16, -16, 58,
+	59, -20, -18, 61, -10, 58, -21, -10, 63, 47,
+	58, 58, -18, -10, 61, 20, -24, 25, 13, 13,
+	60, 39, 36, 38, 63, -31, -28, -29, -32, 34,
+	36, 16, 17, 18, 56, -28, -28, 46, 54, -13,
+	-12, -14, -15, -38, -18, 35, 59, 29, -34, 28,
+	29, 57, -10, -10, -9, -34, 61, 58, -10, 60,
+	57, 63, -26, -27, -16, -27, 58, 60, -10, -16,
+	-11, -11, -10, 61, -33, -28, -10, 4, 61, 47,
+	63, 47, 58, 58, -18, -10, -5, 57, 60, 57,
+	61, -10, 61, -10, 46, -27, 58, -22, 59, 59,
+	60, 61, 47, -12, -12, -15, -12, -12, 58, 60,
+	57, 58, -34, 61, -27, -27, -23, 21, 22, -10,
+	-10, -28, -12, 58, -10, 23, -10, -10, 57, 57,
+	-12, 57, 20, -10, -10, -10, 60, 60, 57, -10,
+	60,
 }
 
 var yyDef = [...]int16{
 	2, -2, 4, 0, 12, 0, 0, 1, 5, 10,
-	11, 0, 0, 12, 0, 25, 0, 36, 50, 51,
-	52, 55, 56, 57, 58, 60, 0, 0, 66, 0,
-	0, 69, 71, 0, 0, 0, 0, 0, 0, 89,
-	90, 91, 92, 84, 86, 3, 125, 0, 128, 0,
-	0, 0, 137, 138, 139, 140, 141, 142, 143, 144,
-	145, 146, 147, 148, 149, 150, 151, 152, 153, 154,
-	155, 156, 157, 0, 0, 0, 0, 8, 13, 20,
+	11, 0, 0, 12, 0, 25, 0, 36, 51, 52,
+	53, 56, 57, 58, 59, 61, 0, 0, 67, 0,
+	0, 70, 72, 0, 0, 0, 0, 0, 0, 90,
+	91, 92, 93, 85, 87, 3, 128, 0, 131, 0,
+	0, 0, 140, 141, 142, 143, 144, 145, 146, 147,
+	148, 149, 150, 151, 152, 153, 154, 155, 156, 157,
+	158, 159, 160, 0, 0, 0, 0, 8, 13, 20,
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-	0, 0, 79, 80, 81, 0, 0, 53, 54, 0,
-	61, 0, 106, 111, 112, 0, 113, 114, 115, 64,
-	0, 0, 67, 68, 70, 0, 104, 0, 0, 77,
-	0, 0, 126, 0, 0, 0, 0, 21, 0, 37,
-	39, 0, 0, 24, 0, 0, 9, 0, 26, -2,
-	28, 29, -2, 31, 32, 33, 34, 35, 0, 0,
-	82, 83, 93, 0, 0, 0, 98, 62, 0, 0,
-	0, 0, 65, 0, 73, 0, 0, 0, 78, 85,
-	87, 0, 127, 129, 130, 118, 119, 120, 121, 122,
-	123, 124, 0, 131, 132, 0, 0, 0, 42, 0,
-	44, 0, 0, 0, -2, 8, 18, 19, 7, 23,
-	0, 0, 16, 94, 0, 0, 59, 0, 63, 107,
-	108, 117, 109, 0, 100, 105, 0, 0, 0, 133,
-	0, 135, 22, 0, 40, 0, 41, 0, 0, 0,
-	0, 0, 14, 0, 0, 95, 0, 96, 99, 0,
-	0, 102, 0, 0, 88, 134, 0, 38, 43, 45,
-	46, 47, 0, 6, 0, 17, 97, 116, 110, 0,
-	0, 0, 0, 0, 136, 0, 0, 72, 0, 103,
-	0, 0, 48, 15, 0, 0, 0, 101, 74, 75,
-	0, 0, 76,
+	0, 0, 80, 81, 82, 0, 0, 54, 55, 0,
+	62, 0, 107, 113, 114, 0, 0, 116, 117, 118,
+	65, 0, 0, 68, 69, 71, 0, 105, 0, 0,
+	78, 0, 0, 129, 0, 0, 0, 0, 21, 0,
+	37, 39, 0, 0, 24, 0, 0, 9, 0, 26,
+	-2, 28, 29, -2, 31, 32, 33, 34, 35, 0,
+	0, 83, 84, 94, 0, 0, 0, 99, 63, 0,
+	0, 0, 115, 0, 66, 0, 74, 0, 0, 0,
+	79, 86, 88, 0, 130, 132, 133, 121, 122, 123,
+	124, 125, 126, 127, 0, 134, 135, 0, 0, 0,
+	42, 0, 44, 0, 0, 0, 0, -2, 8, 18,
+	19, 7, 23, 0, 0, 16, 95, 0, 0, 60,
+	0, 64, 108, 109, 120, 110, 0, 0, 101, 106,
+	0, 0, 0, 136, 0, 138, 22, 0, 40, 0,
+	41, 0, 0, 0, 0, 0, 0, 14, 0, 0,
+	96, 0, 97, 100, 0, 111, 0, 103, 0, 0,
+	89, 137, 0, 38, 43, 45, 46, 47, 0, 0,
+	6, 0, 17, 98, 119, 112, 0, 0, 0, 0,
+	0, 139, 48, 0, 0, 73, 0, 104, 0, 0,
+	49, 15, 0, 0, 0, 102, 75, 76, 0, 0,
+	77,
 }
 
 var yyTok1 = [...]int8{
@@ -951,31 +958,37 @@ yydefault:
 			yyVAL.value = &PatternObject{KeyString: yyDollar[1].value.(*String), Val: yyDollar[3].value.(*Pattern)}
 		}
 	case 48:
+		yyDollar = yyS[yypt-4 : yypt+1]
+		{
+			yyDollar[2].value.(*String).Format = yyDollar[1].token
+			yyVAL.value = &PatternObject{KeyString: yyDollar[2].value.(*String), Val: yyDollar[4].value.(*Pattern)}
+		}
+	case 49:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 			yyVAL.value = &PatternObject{KeyQuery: yyDollar[2].value.(*Query), Val: yyDollar[5].value.(*Pattern)}
 		}
-	case 49:
+	case 50:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &PatternObject{Key: yyDollar[1].token}
 		}
-	case 50:
+	case 51:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeIdentity}
 		}
-	case 51:
+	case 52:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeRecurse}
 		}
-	case 52:
+	case 53:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeIndex, Index: &Index{Name: yyDollar[1].token}}
 		}
-	case 53:
+	case 54:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			suffix := yyDollar[2].value.(*Suffix)
@@ -985,378 +998,390 @@ yydefault:
 				yyVAL.value = &Term{Type: TermTypeIndex, Index: suffix.Index}
 			}
 		}
-	case 54:
+	case 55:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeIndex, Index: &Index{Str: yyDollar[2].value.(*String)}}
 		}
-	case 55:
+	case 56:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeNull}
 		}
-	case 56:
+	case 57:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeTrue}
 		}
-	case 57:
+	case 58:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeFalse}
 		}
-	case 58:
+	case 59:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeFunc, Func: &Func{Name: yyDollar[1].token}}
 		}
-	case 59:
+	case 60:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeFunc, Func: &Func{Name: yyDollar[1].token, Args: yyDollar[3].value.([]*Query)}}
 		}
-	case 60:
+	case 61:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeFunc, Func: &Func{Name: yyDollar[1].token}}
 		}
-	case 61:
+	case 62:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeObject, Object: &Object{}}
 		}
-	case 62:
-		yyDollar = yyS[yypt-3 : yypt+1]
-		{
-			yyVAL.value = &Term{Type: TermTypeObject, Object: &Object{yyDollar[2].value.([]*ObjectKeyVal)}}
-		}
 	case 63:
-		yyDollar = yyS[yypt-4 : yypt+1]
+		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeObject, Object: &Object{yyDollar[2].value.([]*ObjectKeyVal)}}
 		}
 	case 64:
+		yyDollar = yyS[yypt-4 : yypt+1]
+		{
+			yyVAL.value = &Term{Type: TermTypeObject, Object: &Object{yyDollar[2].value.([]*ObjectKeyVal)}}
+		}
+	case 65:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeArray, Array: &Array{}}
 		}
-	case 65:
+	case 66:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeArray, Array: &Array{yyDollar[2].value.(*Query)}}
 		}
-	case 66:
+	case 67:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeNumber, Number: yyDollar[1].token}
 		}
-	case 67:
+	case 68:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeUnary, Unary: &Unary{OpAdd, yyDollar[2].value.(*Term)}}
 		}
-	case 68:
+	case 69:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeUnary, Unary: &Unary{OpSub, yyDollar[2].value.(*Term)}}
 		}
-	case 69:
+	case 70:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeFormat, Format: yyDollar[1].token}
 		}
-	case 70:
+	case 71:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeFormat, Format: yyDollar[1].token, Str: yyDollar[2].value.(*String)}
 		}
-	case 71:
+	case 72:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeString, Str: yyDollar[1].value.(*String)}
 		}
-	case 72:
+	case 73:
 		yyDollar = yyS[yypt-7 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeIf, If: &If{yyDollar[2].value.(*Query), yyDollar[4].value.(*Query), yyDollar[5].value.([]*IfElif), yyDollar[6].value.(*Query)}}
 		}
-	case 73:
+	case 74:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeTry, Try: &Try{yyDollar[2].value.(*Query), yyDollar[3].value.(*Query)}}
 		}
-	case 74:
+	case 75:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeReduce, Reduce: &Reduce{yyDollar[2].value.(*Query), yyDollar[4].value.([]*Pattern), yyDollar[6].value.(*Query), yyDollar[8].value.(*Query)}}
 		}
-	case 75:
+	case 76:
 		yyDollar = yyS[yypt-9 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeForeach, Foreach: &Foreach{yyDollar[2].value.(*Query), yyDollar[4].value.([]*Pattern), yyDollar[6].value.(*Query), yyDollar[8].value.(*Query), nil}}
 		}
-	case 76:
+	case 77:
 		yyDollar = yyS[yypt-11 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeForeach, Foreach: &Foreach{yyDollar[2].value.(*Query), yyDollar[4].value.([]*Pattern), yyDollar[6].value.(*Query), yyDollar[8].value.(*Query), yyDollar[10].value.(*Query)}}
 		}
-	case 77:
+	case 78:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeBreak, Break: yyDollar[2].token}
 		}
-	case 78:
+	case 79:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = &Term{Type: TermTypeQuery, Query: yyDollar[2].value.(*Query)}
 		}
-	case 79:
+	case 80:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyDollar[1].value.(*Term).SuffixList = append(yyDollar[1].value.(*Term).SuffixList, &Suffix{Index: &Index{Name: yyDollar[2].token}})
 		}
-	case 80:
+	case 81:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyDollar[1].value.(*Term).SuffixList = append(yyDollar[1].value.(*Term).SuffixList, yyDollar[2].value.(*Suffix))
 		}
-	case 81:
+	case 82:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyDollar[1].value.(*Term).SuffixList = append(yyDollar[1].value.(*Term).SuffixList, &Suffix{Optional: true})
 		}
-	case 82:
+	case 83:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyDollar[1].value.(*Term).SuffixList = append(yyDollar[1].value.(*Term).SuffixList, yyDollar[3].value.(*Suffix))
 		}
-	case 83:
+	case 84:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyDollar[1].value.(*Term).SuffixList = append(yyDollar[1].value.(*Term).SuffixList, &Suffix{Index: &Index{Str: yyDollar[3].value.(*String)}})
 		}
-	case 84:
+	case 85:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &String{Str: yyDollar[1].token}
 		}
-	case 85:
+	case 86:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = &String{Queries: yyDollar[2].value.([]*Query)}
 		}
-	case 86:
+	case 87:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.value = []*Query{}
 		}
-	case 87:
+	case 88:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.value = append(yyDollar[1].value.([]*Query), &Query{Term: &Term{Type: TermTypeString, Str: &String{Str: yyDollar[2].token}}})
 		}
-	case 88:
+	case 89:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yylex.(*lexer).inString = true
 			yyVAL.value = append(yyDollar[1].value.([]*Query), &Query{Term: &Term{Type: TermTypeQuery, Query: yyDollar[3].value.(*Query)}})
 		}
-	case 93:
+	case 94:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.value = &Suffix{Iter: true}
 		}
-	case 94:
+	case 95:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = &Suffix{Index: &Index{Start: yyDollar[2].value.(*Query)}}
 		}
-	case 95:
+	case 96:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.value = &Suffix{Index: &Index{Start: yyDollar[2].value.(*Query), IsSlice: true}}
 		}
-	case 96:
+	case 97:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.value = &Suffix{Index: &Index{End: yyDollar[3].value.(*Query), IsSlice: true}}
 		}
-	case 97:
+	case 98:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 			yyVAL.value = &Suffix{Index: &Index{Start: yyDollar[2].value.(*Query), End: yyDollar[4].value.(*Query), IsSlice: true}}
 		}
-	case 98:
+	case 99:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = []*Query{yyDollar[1].value.(*Query)}
 		}
-	case 99:
+	case 100:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = append(yyDollar[1].value.([]*Query), yyDollar[3].value.(*Query))
 		}
-	case 100:
+	case 101:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.value = []*IfElif(nil)
 		}
-	case 101:
+	case 102:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 			yyVAL.value = append(yyDollar[1].value.([]*IfElif), &IfElif{yyDollar[3].value.(*Query), yyDollar[5].value.(*Query)})
 		}
-	case 102:
+	case 103:
 		yyDollar = yyS[yypt-0 : yypt+1]
 		{
 			yyVAL.value = (*Query)(nil)
-		}
-	case 103:
-		yyDollar = yyS[yypt-2 : yypt+1]
-		{
-			yyVAL.value = yyDollar[2].value
 		}
 	case 104:
-		yyDollar = yyS[yypt-0 : yypt+1]
-		{
-			yyVAL.value = (*Query)(nil)
-		}
-	case 105:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.value = yyDollar[2].value
 		}
+	case 105:
+		yyDollar = yyS[yypt-0 : yypt+1]
+		{
+			yyVAL.value = (*Query)(nil)
+		}
 	case 106:
+		yyDollar = yyS[yypt-2 : yypt+1]
+		{
+			yyVAL.value = yyDollar[2].value
+		}
+	case 107:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = []*ObjectKeyVal{yyDollar[1].value.(*ObjectKeyVal)}
 		}
-	case 107:
+	case 108:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = append(yyDollar[1].value.([]*ObjectKeyVal), yyDollar[3].value.(*ObjectKeyVal))
 		}
-	case 108:
+	case 109:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = &ObjectKeyVal{Key: yyDollar[1].token, Val: yyDollar[3].value.(*Query)}
 		}
-	case 109:
+	case 110:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = &ObjectKeyVal{KeyString: yyDollar[1].value.(*String), Val: yyDollar[3].value.(*Query)}
 		}
-	case 110:
+	case 111:
+		yyDollar = yyS[yypt-4 : yypt+1]
+		{
+			yyDollar[2].value.(*String).Format = yyDollar[1].token
+			yyVAL.value = &ObjectKeyVal{KeyString: yyDollar[2].value.(*String), Val: yyDollar[4].value.(*Query)}
+		}
+	case 112:
 		yyDollar = yyS[yypt-5 : yypt+1]
 		{
 			yyVAL.value = &ObjectKeyVal{KeyQuery: yyDollar[2].value.(*Query), Val: yyDollar[5].value.(*Query)}
 		}
-	case 111:
+	case 113:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &ObjectKeyVal{Key: yyDollar[1].token}
 		}
-	case 112:
+	case 114:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &ObjectKeyVal{KeyString: yyDollar[1].value.(*String)}
 		}
-	case 116:
+	case 115:
+		yyDollar = yyS[yypt-2 : yypt+1]
+		{
+			yyDollar[2].value.(*String).Format = yyDollar[1].token
+			yyVAL.value = &ObjectKeyVal{KeyString: yyDollar[2].value.(*String)}
+		}
+	case 119:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = &Query{Left: yyDollar[1].value.(*Query), Op: OpPipe, Right: yyDollar[3].value.(*Query)}
 		}
-	case 118:
+	case 121:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &ConstTerm{Object: yyDollar[1].value.(*ConstObject)}
 		}
-	case 119:
+	case 122:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &ConstTerm{Array: yyDollar[1].value.(*ConstArray)}
 		}
-	case 120:
+	case 123:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &ConstTerm{Number: yyDollar[1].token}
 		}
-	case 121:
+	case 124:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &ConstTerm{Str: yyDollar[1].token}
 		}
-	case 122:
+	case 125:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &ConstTerm{Null: true}
 		}
-	case 123:
+	case 126:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &ConstTerm{True: true}
 		}
-	case 124:
+	case 127:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = &ConstTerm{False: true}
 		}
-	case 125:
+	case 128:
 		yyDollar = yyS[yypt-2 : yypt+1]
 		{
 			yyVAL.value = &ConstObject{}
 		}
-	case 126:
+	case 129:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = &ConstObject{yyDollar[2].value.([]*ConstObjectKeyVal)}
 		}
-	case 127:
+	case 130:
 		yyDollar = yyS[yypt-4 : yypt+1]
 		{
 			yyVAL.value = &ConstObject{yyDollar[2].value.([]*ConstObjectKeyVal)}
 		}
-	case 128:
+	case 131:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = []*ConstObjectKeyVal{yyDollar[1].value.(*ConstObjectKeyVal)}
 		}
-	case 129:
+	case 132:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = append(yyDollar[1].value.([]*ConstObjectKeyVal), yyDollar[3].value.(*ConstObjectKeyVal))
 		}
-	case 130:
-		yyDollar = yyS[yypt-3 : yypt+1]
-		{
-			yyVAL.value = &ConstObjectKeyVal{Key: yyDollar[1].token, Val: yyDollar[3].value.(*ConstTerm)}
-		}
-	case 131:
-		yyDollar = yyS[yypt-3 : yypt+1]
-		{
-			yyVAL.value = &ConstObjectKeyVal{Key: yyDollar[1].token, Val: yyDollar[3].value.(*ConstTerm)}
-		}
-	case 132:
-		yyDollar = yyS[yypt-3 : yypt+1]
-		{
-			yyVAL.value = &ConstObjectKeyVal{KeyString: yyDollar[1].token, Val: yyDollar[3].value.(*ConstTerm)}
-		}
 	case 133:
-		yyDollar = yyS[yypt-2 : yypt+1]
+		yyDollar = yyS[yypt-3 : yypt+1]
 		{
-			yyVAL.value = &ConstArray{}
+			yyVAL.value = &ConstObjectKeyVal{Key: yyDollar[1].token, Val: yyDollar[3].value.(*ConstTerm)}
 		}
 	case 134:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
-			yyVAL.value = &ConstArray{yyDollar[2].value.([]*ConstTerm)}
+			yyVAL.value = &ConstObjectKeyVal{Key: yyDollar[1].token, Val: yyDollar[3].value.(*ConstTerm)}
 		}
 	case 135:
+		yyDollar = yyS[yypt-3 : yypt+1]
+		{
+			yyVAL.value = &ConstObjectKeyVal{KeyString: yyDollar[1].token, Val: yyDollar[3].value.(*ConstTerm)}
+		}
+	case 136:
+		yyDollar = yyS[yypt-2 : yypt+1]
+		{
+			yyVAL.value = &ConstArray{}
+		}
+	case 137:
+		yyDollar = yyS[yypt-3 : yypt+1]
+		{
+			yyVAL.value = &ConstArray{yyDollar[2].value.([]*ConstTerm)}
+		}
+	case 138:
 		yyDollar = yyS[yypt-1 : yypt+1]
 		{
 			yyVAL.value = []*ConstTerm{yyDollar[1].value.(*ConstTerm)}
 		}
-	case 136:
+	case 139:
 		yyDollar = yyS[yypt-3 : yypt+1]
 		{
 			yyVAL.value = append(yyDollar[1].value.([]*ConstTerm), yyDollar[3].value.(*ConstTerm))

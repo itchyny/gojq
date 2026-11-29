@@ -432,6 +432,8 @@ include "c" { d: [] };
 		`"a\(.b)c\("d\(.e)f")g", @base64 "a\(.b)c", @json`,
 		`.a."b".["c"]."d\(.e)f", . .a, 0 .a, ..[]`,
 		`{a: 1, "b": 2, "c\(.d)e": 3, (.f): 4, $g, h}`,
+		`{@sh "a": 1, @base64 "b\(.c)d": 2}`,
+		`. as {@sh "a": $x, @base64 "b\(.c)d": $y} | [$x, $y]`,
 	} {
 		q, err := gojq.Parse(src)
 		if err != nil {

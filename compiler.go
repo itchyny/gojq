@@ -1532,7 +1532,16 @@ func (c *compiler) compileString(s *String, f *Func) error {
 		return nil
 	}
 	if f == nil {
-		f = &Func{Name: "tostring"}
+		if s.Format != "" {
+			if f = formatToFunc(s.Format); f == nil {
+				f = &Func{
+					Name: "format",
+					Args: []*Query{{Term: &Term{Type: TermTypeString, Str: &String{Str: s.Format[1:]}}}},
+				}
+			}
+		} else {
+			f = &Func{Name: "tostring"}
+		}
 	}
 	var q *Query
 	for _, e := range s.Queries {

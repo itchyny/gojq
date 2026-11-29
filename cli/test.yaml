@@ -7381,6 +7381,30 @@
   expected: |
     "WzEsMl0=,WzEsMiwxLDJd,WzEsMiwxLDIsMSwyXQ=="
 
+- name: format string as object key
+  args:
+    - -c
+    - '{@sh "a": 1, @base64 "b\(1)": 2}'
+  input: 'null'
+  expected: |
+    {"a":1,"bMQ==":2}
+
+- name: format string as object key without value
+  args:
+    - -c
+    - '{@sh "a", @base64 "b\(1)"}'
+  input: '{"a":1,"bMQ==":2}'
+  expected: |
+    {"a":1,"bMQ==":2}
+
+- name: format string as object pattern key
+  args:
+    - -c
+    - '{"a":1,"bMQ==":2} as {@sh "a": $x, @base64 "b\(1)": $y} | [$x, $y]'
+  input: 'null'
+  expected: |
+    [1,2]
+
 - name: format strings @base64d
   args:
     - -R

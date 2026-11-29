@@ -254,6 +254,11 @@ objectpattern
     {
         $$ = &PatternObject{KeyString: $1.(*String), Val: $3.(*Pattern)}
     }
+    | tokFormat string ':' pattern
+    {
+        $2.(*String).Format = $1
+        $$ = &PatternObject{KeyString: $2.(*String), Val: $4.(*Pattern)}
+    }
     | '(' query ')' ':' pattern
     {
         $$ = &PatternObject{KeyQuery: $2.(*Query), Val: $5.(*Pattern)}
@@ -520,6 +525,11 @@ objectkeyval
     {
         $$ = &ObjectKeyVal{KeyString: $1.(*String), Val: $3.(*Query)}
     }
+    | tokFormat string ':' objectval
+    {
+        $2.(*String).Format = $1
+        $$ = &ObjectKeyVal{KeyString: $2.(*String), Val: $4.(*Query)}
+    }
     | '(' query ')' ':' objectval
     {
         $$ = &ObjectKeyVal{KeyQuery: $2.(*Query), Val: $5.(*Query)}
@@ -531,6 +541,11 @@ objectkeyval
     | string
     {
         $$ = &ObjectKeyVal{KeyString: $1.(*String)}
+    }
+    | tokFormat string
+    {
+        $2.(*String).Format = $1
+        $$ = &ObjectKeyVal{KeyString: $2.(*String)}
     }
 
 objectkey
