@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,6 +25,7 @@ type compiler struct {
 	scopes        []*scopeinfo
 	scopecnt      int
 	regexpCache   sync.Map
+	importing     map[string]bool
 }
 
 // Code is a compiled jq query.
@@ -161,6 +163,15 @@ func (c *compiler) compileImport(i *Import) error {
 		c.append(&code{op: opstore, v: c.pushVariable(alias + "::" + alias[1:])})
 		return nil
 	}
+	path = filepath.Clean(path)
+	if c.importing[path] {
+		return fmt.Errorf("circular import of %q", path)
+	}
+	if c.importing == nil {
+		c.importing = map[string]bool{}
+	}
+	c.importing[path] = true
+	defer delete(c.importing, path)
 	var q *Query
 	var err error
 	if moduleLoader, ok := c.moduleLoader.(interface {
