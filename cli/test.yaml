@@ -4506,7 +4506,29 @@
     - '[first(.[]), last(.[]), nth(0;.[])]'
   input: '[]'
   expected: |
-    []
+    [null]
+
+- name: last/1 function on empty generator
+  args:
+    - -n
+    - 'last(empty)'
+  expected: |
+    null
+
+- name: last/1 function on empty generator in array
+  args:
+    - -n
+    - -c
+    - '[last(empty)]'
+  expected: |
+    [null]
+
+- name: last/1 function on empty range
+  args:
+    - -n
+    - 'last(range(0))'
+  expected: |
+    null
 
 - name: first/1 function with optional operator
   args:
