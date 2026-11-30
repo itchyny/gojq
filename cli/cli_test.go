@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"io"
 	"os"
 	"strings"
@@ -144,6 +145,46 @@ func TestCliRun(t *testing.T) {
 				if strings.HasSuffix(errStr, "\n\n") {
 					t.Error(`standard error output should not end with "\n\n"`)
 				}
+			}
+		})
+	}
+}
+
+type separatorErrorWriter struct {
+	separator string
+	err       error
+}
+
+func (w separatorErrorWriter) Write(p []byte) (int, error) {
+	if string(p) == w.separator {
+		return 0, w.err
+	}
+	return len(p), nil
+}
+
+func TestCliRunOutputSeparatorError(t *testing.T) {
+	writeErr := errors.New("output separator write failed")
+	for _, tc := range []struct {
+		name      string
+		args      []string
+		separator string
+	}{
+		{"newline", []string{"-ner", `""`}, "\n"},
+		{"NUL", []string{"-ne", "--raw-output0", `""`}, "\x00"},
+		{"YAML", []string{"-ne", "--yaml-output", "1, 2"}, "---\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var errStream strings.Builder
+			cli := cli{
+				inStream:  newStringReader(""),
+				outStream: separatorErrorWriter{tc.separator, writeErr},
+				errStream: &errStream,
+			}
+			if got := cli.run(tc.args); got != exitCodeDefaultErr {
+				t.Errorf("exit code: got: %v, expected: %v", got, exitCodeDefaultErr)
+			}
+			if got, want := errStream.String(), name+": "+writeErr.Error()+"\n"; got != want {
+				t.Errorf("stderr: got: %q, expected: %q", got, want)
 			}
 		})
 	}
