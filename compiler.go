@@ -1192,9 +1192,10 @@ func (c *compiler) compileLast() {
 		&code{op: opstore, v: x},
 		&code{op: opbacktrack},  //                 );
 		&code{op: oppop},        //                 [L1]
-		&code{op: opload, v: x}, //                 if $x then $v else empty end
-		&code{op: opjumpifnot, v: len(c.codes) + 17},
-		&code{op: opbacktrack},
+		&code{op: opload, v: x}, //                 if $x then null else $v end
+		&code{op: opjumpifnot, v: len(c.codes) + 18},
+		&code{op: oppush, v: nil},
+		&code{op: opret},
 		&code{op: opload, v: v},
 		&code{op: opret},
 	)
