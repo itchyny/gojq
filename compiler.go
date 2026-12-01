@@ -164,14 +164,18 @@ func (c *compiler) compileImport(i *Import) error {
 		return nil
 	}
 	path = filepath.Clean(path)
-	if _, ok := c.importing[path]; ok {
+	key := path
+	if search, ok := i.Meta.ToValue()["search"].(string); ok && search != "" {
+		key = path + "\x00" + filepath.Clean(search)
+	}
+	if _, ok := c.importing[key]; ok {
 		return fmt.Errorf("circular import of %q", path)
 	}
 	if c.importing == nil {
 		c.importing = map[string]struct{}{}
 	}
-	c.importing[path] = struct{}{}
-	defer delete(c.importing, path)
+	c.importing[key] = struct{}{}
+	defer delete(c.importing, key)
 	var q *Query
 	var err error
 	if moduleLoader, ok := c.moduleLoader.(interface {
