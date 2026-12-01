@@ -382,7 +382,9 @@ func (cli *cli) printValues(iter gojq.Iter) error {
 			return err
 		}
 		if cli.outputYAMLSeparator {
-			cli.outStream.Write([]byte("---\n"))
+			if _, err := cli.outStream.Write([]byte("---\n")); err != nil {
+				return err
+			}
 		} else {
 			cli.outputYAMLSeparator = cli.outputYAML
 		}
@@ -398,9 +400,13 @@ func (cli *cli) printValues(iter gojq.Iter) error {
 		}
 		if !cli.outputYAML {
 			if cli.outputRaw0 {
-				cli.outStream.Write([]byte{'\x00'})
+				if _, err := cli.outStream.Write([]byte{'\x00'}); err != nil {
+					return err
+				}
 			} else if !cli.outputJoin {
-				cli.outStream.Write([]byte{'\n'})
+				if _, err := cli.outStream.Write([]byte{'\n'}); err != nil {
+					return err
+				}
 			}
 		}
 	}
