@@ -24,6 +24,7 @@ type compiler struct {
 	scopes        []*scopeinfo
 	scopecnt      int
 	regexpCache   sync.Map
+	importing     map[[2]string]struct{}
 }
 
 // Code is a compiled jq query.
@@ -161,6 +162,19 @@ func (c *compiler) compileImport(i *Import) error {
 		c.append(&code{op: opstore, v: c.pushVariable(alias + "::" + alias[1:])})
 		return nil
 	}
+	var meta string
+	if i.Meta != nil {
+		meta = i.Meta.String()
+	}
+	key := [2]string{path, meta}
+	if _, ok := c.importing[key]; ok {
+		return fmt.Errorf("circular import of %q", path)
+	}
+	if c.importing == nil {
+		c.importing = map[[2]string]struct{}{}
+	}
+	c.importing[key] = struct{}{}
+	defer delete(c.importing, key)
 	var q *Query
 	var err error
 	if moduleLoader, ok := c.moduleLoader.(interface {

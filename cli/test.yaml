@@ -9037,6 +9037,52 @@
     43
     44
 
+- name: module importing modules of the same name with search directory
+  args:
+    - -L
+    - 'testdata'
+    - 'import "m4" as x; x::f'
+  input: '0'
+  expected: |
+    41
+
+- name: module importing itself
+  args:
+    - -L
+    - 'testdata'
+    - 'import "15" as x; x::f'
+  input: '0'
+  error: 'compile error: circular import of "15"'
+  exit_code: 3
+
+- name: modules importing each other
+  args:
+    - -L
+    - 'testdata'
+    - 'import "16" as x; x::f'
+  input: '0'
+  error: 'compile error: circular import of "16"'
+  exit_code: 3
+
+- name: module including itself
+  args:
+    - -L
+    - 'testdata'
+    - 'include "18"; f'
+  input: '0'
+  error: 'compile error: circular import of "18"'
+  exit_code: 3
+
+- name: modules importing the same module
+  args:
+    - -c
+    - -L
+    - 'testdata'
+    - 'import "19" as x; import "20" as y; [x::f, y::g]'
+  input: '0'
+  expected: |
+    [42,43]
+
 - name: empty module
   args:
     - -L
