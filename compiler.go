@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -163,11 +162,16 @@ func (c *compiler) compileImport(i *Import) error {
 		c.append(&code{op: opstore, v: c.pushVariable(alias + "::" + alias[1:])})
 		return nil
 	}
-	path = filepath.Clean(path)
-	key := path
-	if search, ok := i.Meta.ToValue()["search"].(string); ok && search != "" {
-		key = path + "\x00" + filepath.Clean(search)
+	// The cycle key is the import path plus the import meta as written:
+	// Meta.String() distinguishes the same module reached through
+	// different search paths, while the same path with the same meta
+	// still collides. A nil meta renders as "{}", matching an empty
+	// object literal; calling String() on nil would panic, so guard it.
+	meta := "{}"
+	if i.Meta != nil {
+		meta = i.Meta.String()
 	}
+	key := path + "\x00" + meta
 	if _, ok := c.importing[key]; ok {
 		return fmt.Errorf("circular import of %q", path)
 	}
