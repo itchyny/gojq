@@ -2674,6 +2674,49 @@
     []
     [[1,4,5],[2,"foo",6],[3,{},null],[[],null,null]]
 
+- name: transpose function with nulls, zeros and objects
+  args:
+    - -c
+    - 'transpose'
+  input: |
+    [null]
+    [0]
+    [0,0]
+    [null,[1,2]]
+    [null,[1,2],[]]
+    {"a":[1,2],"b":[3]}
+    {}
+    [-0.0]
+    [""]
+  expected: |
+    []
+    []
+    []
+    [[null,1],[null,2]]
+    [[null,1,null],[null,2,null]]
+    [[1,3],[2,null]]
+    []
+    []
+    []
+
+- name: transpose function type error
+  args:
+    - -c
+    - 'transpose'
+  input: |
+    [true]
+  error: |
+    length cannot be applied to: boolean (true)
+
+- name: transpose function indexing error
+  args:
+    - -c
+    - 'transpose'
+  input: |
+    [1,"a"]
+  error: |
+    transpose cannot be applied to: array ([1,"a"])
+
 - name: function not defined
   args:
     - 'abc'
