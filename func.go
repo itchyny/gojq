@@ -1815,33 +1815,60 @@ func funcGetpath(v, p any) any {
 }
 
 func funcTranspose(v any) any {
-	vss, ok := v.([]any)
-	if !ok {
+	var vss []any
+	switch vs := v.(type) {
+	case []any:
+		vss = vs
+	case map[string]any:
+		ks := keys(vs)
+		vss = make([]any, len(ks))
+		for i, k := range ks {
+			vss[i] = vs[k]
+		}
+	default:
 		return &func0TypeError{"transpose", v}
 	}
 	if len(vss) == 0 {
 		return []any{}
 	}
-	var l int
+	// jq defines transpose as [range(0; map(length)|max // 0) as $i | [.[][$i]]]:
+	// the width comes from the jq `length` of every value (null is 0, numbers
+	// their absolute value), and each value is then indexed; null values index
+	// to null like empty arrays, while numbers, strings, and objects error out
+	// whenever the width is positive.
+	var l any
 	for _, vs := range vss {
-		vs, ok := vs.([]any)
-		if !ok {
-			return &func0TypeError{"transpose", v}
+		n := funcLength(vs)
+		if err, ok := n.(error); ok {
+			return err
 		}
-		if k := len(vs); l < k {
-			l = k
+		if l == nil || Compare(l, n) < 0 {
+			l = n
 		}
 	}
-	wss := make([][]any, l)
-	xs := make([]any, l)
-	for i, k := 0, len(vss); i < l; i++ {
+	if l == nil || Compare(l, 0) <= 0 {
+		return []any{}
+	}
+	for _, vs := range vss {
+		switch vs.(type) {
+		case nil, []any:
+		default:
+			return &func0TypeError{"transpose", v}
+		}
+	}
+	n := l.(int)
+	wss := make([][]any, n)
+	xs := make([]any, n)
+	for i, k := 0, len(vss); i < n; i++ {
 		s := make([]any, k)
 		wss[i] = s
 		xs[i] = s
 	}
 	for i, vs := range vss {
-		for j, v := range vs.([]any) {
-			wss[j][i] = v
+		if vs, ok := vs.([]any); ok {
+			for j, v := range vs {
+				wss[j][i] = v
+			}
 		}
 	}
 	return xs
