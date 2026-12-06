@@ -6292,6 +6292,27 @@
     1970-01-01T00:01:00.250000Z
     1970-01-01T00:01:00.250000-0700
 
+- name: fractional seconds in epoch timestamps
+  args:
+    - -r
+    - 'strftime("%S.%f"), (gmtime | .[5])'
+  input: '1.001 -1.1 59.9999999996'
+  expected: |
+    01.001000
+    1.001
+    58.900000
+    58.9
+    00.000000
+    0
+
+- name: strptime and strftime round trip with fractional seconds
+  args:
+    - -r
+    - 'strptime("%Y-%m-%dT%H:%M:%S.%fZ") | strftime("%Y-%m-%dT%H:%M:%S.%fZ")'
+  input: '"2026-01-01T00:00:59.123456Z"'
+  expected: |
+    2026-01-01T00:00:59.123456Z
+
 - name: mktime after subtracting fractional seconds
   args:
     - 'gmtime | .[5] -= 0.5 | mktime'
