@@ -4973,7 +4973,7 @@
     [-1.7976931348623157e+308,false,true]
     [0,true,false]
     [-0,true,false]
-    [null,true,false]
+    [null,false,false]
     [null,false,false]
     ["",false,false]
     [{},false,false]
@@ -4984,9 +4984,6 @@
     - 'nan, infinite, -infinite | ., -., 1/. | finites'
   input: 'null'
   expected: |
-    null
-    null
-    null
     0
     -0
 

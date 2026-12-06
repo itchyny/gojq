@@ -1438,7 +1438,7 @@ func funcInfinite(any) any {
 
 func funcIsfinite(v any) any {
 	x, ok := ToFloat64(v)
-	return ok && !math.IsInf(x, 0)
+	return ok && !math.IsInf(x, 0) && !math.IsNaN(x)
 }
 
 func funcIsinfinite(v any) any {
