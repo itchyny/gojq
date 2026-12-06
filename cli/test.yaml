@@ -2670,9 +2670,21 @@
   input: |
     []
     [[1,2,3,[]],[4,"foo",{}],[5,6]]
+    [null]
+    [null,[1,2],[]]
   expected: |
     []
     [[1,4,5],[2,"foo",6],[3,{},null],[[],null,null]]
+    []
+    [[null,1,null],[null,2,null]]
+
+- name: transpose function error
+  args:
+    - 'transpose'
+  input: |
+    [[1],0]
+  error: |
+    transpose cannot be applied to: array ([[1],0])
 
 - name: function not defined
   args:

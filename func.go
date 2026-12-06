@@ -1824,13 +1824,14 @@ func funcTranspose(v any) any {
 	}
 	var l int
 	for _, vs := range vss {
+		if vs == nil {
+			continue
+		}
 		vs, ok := vs.([]any)
 		if !ok {
 			return &func0TypeError{"transpose", v}
 		}
-		if k := len(vs); l < k {
-			l = k
-		}
+		l = max(l, len(vs))
 	}
 	wss := make([][]any, l)
 	xs := make([]any, l)
@@ -1840,7 +1841,8 @@ func funcTranspose(v any) any {
 		xs[i] = s
 	}
 	for i, vs := range vss {
-		for j, v := range vs.([]any) {
+		vs, _ := vs.([]any)
+		for j, v := range vs {
 			wss[j][i] = v
 		}
 	}
