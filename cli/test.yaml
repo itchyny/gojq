@@ -7427,13 +7427,25 @@
   expected: |
     "{\"foo\":\"bar\"}"
 
-- name: format strings @base64d with trailing characters after padding
+- name: format strings @base64d with extra padding
   args:
-    - -R
-    - '@base64d'
-  input: 'eyJmb28iOiJiYXIifQ=x=y'
+    - -c
+    - 'map(@base64d)'
+  input: '["YWJjZA==", "YWJjZA", "YWJjZGU=", "YWJjZGU", "YWJjZGVm", "YQ===", "=="]'
   expected: |
-    "{\"foo\":\"bar\"}"
+    ["abcd","abcd","abcde","abcde","abcdef","a",""]
+
+- name: format strings @base64d with characters after padding
+  args:
+    - -c
+    - '.[] | try @base64d catch .'
+  input: '["YWJjZA==ZWZn", "YW=Jj", "=YWJj", "YQ== ", "YQ==\n"]'
+  expected: |
+    "@base64d cannot be applied to \"YWJjZA==ZWZn\": illegal base64 data at input byte 6"
+    "@base64d cannot be applied to \"YW=Jj\": illegal base64 data at input byte 2"
+    "@base64d cannot be applied to \"=YWJj\": illegal base64 data at input byte 0"
+    "@base64d cannot be applied to \"YQ== \": illegal base64 data at input byte 2"
+    "@base64d cannot be applied to \"YQ==\\n\": illegal base64 data at input byte 2"
 
 - name: format strings @base64d error
   args:

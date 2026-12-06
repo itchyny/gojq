@@ -948,10 +948,7 @@ func funcToBase64(v any) any {
 }
 
 func funcToBase64d(v any) any {
-	x := toString(v)
-	if i := strings.IndexRune(x, base64.StdPadding); i >= 0 {
-		x = x[:i]
-	}
+	x := strings.TrimRight(toString(v), string(base64.StdPadding))
 	y, err := base64.RawStdEncoding.DecodeString(x)
 	if err != nil {
 		return &func0WrapError{"@base64d", v, err}
