@@ -1884,7 +1884,7 @@ func epochToTime(v float64, loc *time.Location) (time.Time, error) {
 	if !(math.MinInt64 <= i && i < math.MaxInt64) {
 		return time.Time{}, &timeEpochError{}
 	}
-	t := time.Unix(int64(i), int64(f*1e9)).In(loc)
+	t := time.Unix(int64(i), int64(math.Round(f*1e9))).In(loc)
 	if i < 0 && t.Year() > 1970 {
 		return time.Time{}, &timeEpochError{}
 	}
@@ -1986,7 +1986,7 @@ func arrayToTime(a []any, loc *time.Location) (time.Time, error) {
 		}
 		if i == 5 {
 			*p = int(math.Floor(v))
-			nanosecond = int((v - math.Floor(v)) * 1e9)
+			nanosecond = int(math.Round((v - math.Floor(v)) * 1e9))
 		} else {
 			*p, _ = ToInt(a[i])
 		}
