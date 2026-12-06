@@ -2076,7 +2076,9 @@ func funcSplits(v, re, fs, capturing any, cache *sync.Map) any {
 				continue
 			}
 			if x[j*2] < 0 {
-				capture[name] = nil
+				if _, ok := capture[name]; !ok {
+					capture[name] = nil
+				}
 			} else {
 				capture[name] = s[x[j*2]:x[j*2+1]]
 			}
@@ -2201,7 +2203,9 @@ func funcCaptures(v any) any {
 	for _, capture := range captures {
 		if capture, ok := capture.(map[string]any); ok {
 			if name, ok := capture["name"].(string); ok {
-				w[name] = capture["string"]
+				if str := capture["string"]; str != nil || w[name] == nil {
+					w[name] = str
+				}
 			}
 		}
 	}
