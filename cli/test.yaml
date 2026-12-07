@@ -6720,6 +6720,48 @@
   error: '1'
   exit_code: 1
 
+- name: halt_error/1 function with a code whose low 8 bits are zero
+  args:
+    - 'halt_error(256)'
+  input: 'null'
+  exit_code: 5
+
+- name: halt_error/1 function with a negative code
+  args:
+    - 'halt_error(-1)'
+  input: 'null'
+  exit_code: 255
+
+- name: halt_error/1 function with a negative code whose low 8 bits are zero
+  args:
+    - 'halt_error(-256)'
+  input: 'null'
+  exit_code: 5
+
+- name: halt_error/1 function with a fractional code
+  args:
+    - 'halt_error(1.5)'
+  input: 'null'
+  exit_code: 1
+
+- name: halt_error/1 function with nan
+  args:
+    - 'halt_error(nan)'
+  input: 'null'
+  exit_code: 5
+
+- name: halt_error/1 function with infinite
+  args:
+    - 'halt_error(infinite)'
+  input: 'null'
+  exit_code: 5
+
+- name: halt_error/1 function with a large code
+  args:
+    - 'halt_error(1e20)'
+  input: 'null'
+  exit_code: 5
+
 - name: builtins function
   args:
     - 'builtins | length > 100'

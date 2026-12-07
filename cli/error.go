@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"iter"
+	"math"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -44,7 +45,11 @@ func (err *exitCodeError) Error() string {
 func (*exitCodeError) isEmptyError() {}
 
 func (err *exitCodeError) ExitCode() int {
-	return err.code
+	if err.code == math.MinInt || err.code == math.MaxInt ||
+		err.code != 0 && err.code&0xff == 0 {
+		return exitCodeDefaultErr
+	}
+	return err.code & 0xff
 }
 
 type flagParseError struct {

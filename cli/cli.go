@@ -358,7 +358,7 @@ func (cli *cli) process(iter inputIter, code *gojq.Code) error {
 				if v := e.Value(); v != nil {
 					_ = (&rawMarshaler{m: newEncoder(false, -1)}).marshal(v, cli.errStream)
 				}
-				err = e
+				err = &exitCodeError{e.ExitCode()}
 				break
 			}
 			fmt.Fprintf(cli.errStream, "%s: %s\n", name, e)
