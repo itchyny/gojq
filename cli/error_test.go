@@ -128,6 +128,10 @@ func TestGetLineByOffset(t *testing.T) {
 			"def", 2, 3,
 		},
 		{
+			"abc\ufffd", 4,
+			"abc\ufffd", 1, 3,
+		},
+		{
 			numbers, 0,
 			numbers[:64], 1, 0,
 		},
