@@ -9149,6 +9149,24 @@
   expected: |
     43
 
+- name: search directory in query overriding module directory option
+  args:
+    - -L
+    - 'testdata/m2'
+    - 'import "m3" as x { search: "testdata/m1" }; x::g'
+  input: '0'
+  error: 'compile error: module not found: "m3"'
+  exit_code: 3
+
+- name: search directories in query overriding module directory option
+  args:
+    - -L
+    - 'testdata/m2'
+    - 'import "m3" as $x { search: [null, "testdata/m1"] }; $x'
+  input: '0'
+  error: 'compile error: module not found: "m3"'
+  exit_code: 3
+
 - name: module importing modules of the same name with search directory
   args:
     - -L

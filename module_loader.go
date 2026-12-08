@@ -116,19 +116,22 @@ func (l *moduleLoader) LoadJSONWithMeta(name string, meta map[string]any) (any, 
 }
 
 func (l *moduleLoader) lookupModule(name, extension string, meta map[string]any) (string, error) {
-	var paths []string
-	searches, ok := meta["search"].([]any)
-	if !ok {
-		searches = []any{meta["search"]}
-	}
-	for _, path := range searches {
-		if path, ok := path.(string); ok {
-			if path = resolvePath(path, ""); path != "" {
-				paths = append(paths, path)
+	paths := l.paths
+	if search, ok := meta["search"]; ok {
+		searches, ok := search.([]any)
+		if !ok {
+			searches = []any{search}
+		}
+		paths = nil
+		for _, path := range searches {
+			if path, ok := path.(string); ok {
+				if path = resolvePath(path, ""); path != "" {
+					paths = append(paths, path)
+				}
 			}
 		}
 	}
-	for _, base := range append(paths, l.paths...) {
+	for _, base := range paths {
 		path := filepath.Join(base, name+extension)
 		if _, err := os.Stat(path); err == nil {
 			return path, err
