@@ -9129,6 +9129,26 @@
     43
     44
 
+- name: search directories in query
+  args:
+    - -c
+    - 'include "m2" { search: ["testdata/m1", "testdata/m2"] }; import "m3" as $x { search: ["testdata/m1", "testdata/m2"] }; g, $x'
+  input: '0'
+  expected: |
+    0
+    43
+    44
+    [44]
+
+- name: module importing a module with search directories
+  args:
+    - -L
+    - 'testdata'
+    - 'import "22" as x; x::f'
+  input: '0'
+  expected: |
+    43
+
 - name: module importing modules of the same name with search directory
   args:
     - -L
