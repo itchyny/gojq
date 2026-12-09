@@ -1733,7 +1733,9 @@ func updateArraySlice(v []any, m map[string]any, path []any, n any, a allocator)
 		}
 		return v, nil
 	}
-	u, err := update(v[start:end], path, n, a)
+	// Limit the capacity to the slice so that extending it does not overwrite
+	// the elements after the slice in the backing array.
+	u, err := update(v[start:end:end], path, n, a)
 	if err != nil {
 		return nil, err
 	}

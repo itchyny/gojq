@@ -5648,6 +5648,16 @@
     [[[[]]],[[]]]
     [[[]]]
 
+- name: assignment operator with index and extending slice paths
+  args:
+    - -c
+    - '(.[0], .[:2][3]) = 0, (.[0], .[:2][2]) = 0, (.[0], .[:2][3]) |= 0'
+  input: '[1,2,3,4,5]'
+  expected: |
+    [0,2,null,0,3,4,5]
+    [0,2,0,3,4,5]
+    [0,2,null,0,3,4,5]
+
 - name: assignment operator array index negative error
   args:
     - '.[-1,0] = 1'
