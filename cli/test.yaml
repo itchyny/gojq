@@ -2186,6 +2186,20 @@
     ["ab\u0000cd","b\u0000cd",true]
     ["ab\u0000cd","b\u0000cd",true]
 
+- name: contains function with large integers and floats
+  args:
+    - -c
+    - |
+      [([9007199254740992] | contains([9007199254740992.0])),
+       ([9007199254740993] | contains([9007199254740992.0])),
+       (9007199254740993 | inside(9007199254740992.0)),
+       ([-9007199254740993] | contains([-9007199254740992.0])),
+       ({"a":100000000000000000001} | contains({"a":1e20})),
+       ({"a":100000000000000000000} | contains({"a":1e20}))]
+  input: 'null'
+  expected: |
+    [true,false,false,false,false,true]
+
 - name: contains function error
   args:
     - 'nan | contains([nan])'

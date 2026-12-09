@@ -521,7 +521,7 @@ func funcReverse(v any) any {
 func funcContains(v, x any) any {
 	return binopTypeSwitch(v, x,
 		func(l, r int) any { return l == r },
-		func(l, r float64) any { return l == r },
+		func(l, r float64) any { return l == r && Compare(v, x) == 0 },
 		func(l, r *big.Int) any { return l.Cmp(r) == 0 },
 		func(l, r string) any { return strings.Contains(l, r) },
 		func(l, r []any) any {
