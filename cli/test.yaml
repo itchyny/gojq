@@ -2255,6 +2255,26 @@
     [0,1,3]
     [5,1,3]
 
+- name: indices, index, rindex functions against string with overlapping matches
+  args:
+    - -c
+    - '[indices("aa", "００")], [index("aa", "００")], [rindex("aa", "００")]'
+  input: '"aaa０００"'
+  expected: |
+    [[0,1],[3,4]]
+    [0,3]
+    [1,4]
+
+- name: indices, index, rindex functions against invalid UTF-8 string
+  args:
+    - -c
+    - '@base64d | [indices("\ufffd")], [index("\ufffd")], [rindex("\ufffd")]'
+  input: '"/2Fi/w=="'
+  expected: |
+    [[0,3]]
+    [0]
+    [3]
+
 - name: indices, index, rindex functions type error
   args:
     - '(try indices([]) catch .), (try index([]) catch .), (try rindex([]) catch .)'

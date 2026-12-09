@@ -561,7 +561,7 @@ func funcInside(v, x any) any {
 }
 
 func funcIndices(v, x any) any {
-	return indexFunc("indices", v, x, indices)
+	return indexFunc("indices", v, x, indices, stringIndices)
 }
 
 func indices(vs, xs []any) any {
@@ -577,6 +577,25 @@ func indices(vs, xs []any) any {
 	return rs
 }
 
+func stringIndices(s, t string) any {
+	rs := []any{}
+	if t == "" {
+		return rs
+	}
+	var i, n int
+	for {
+		j := strings.Index(s[i:], t)
+		if j < 0 {
+			return rs
+		}
+		n += utf8.RuneCountInString(s[i : i+j])
+		rs = append(rs, n)
+		_, size := utf8.DecodeRuneInString(s[i+j:])
+		i += j + size
+		n++
+	}
+}
+
 func funcIndex(v, x any) any {
 	return indexFunc("index", v, x, func(vs, xs []any) any {
 		if len(xs) == 0 {
@@ -586,6 +605,14 @@ func funcIndex(v, x any) any {
 			if Compare(vs[i:i+len(xs)], xs) == 0 {
 				return i
 			}
+		}
+		return nil
+	}, func(s, t string) any {
+		if t == "" {
+			return nil
+		}
+		if i := strings.Index(s, t); i >= 0 {
+			return utf8.RuneCountInString(s[:i])
 		}
 		return nil
 	})
@@ -602,10 +629,18 @@ func funcRindex(v, x any) any {
 			}
 		}
 		return nil
+	}, func(s, t string) any {
+		if t == "" {
+			return nil
+		}
+		if i := strings.LastIndex(s, t); i >= 0 {
+			return utf8.RuneCountInString(s[:i])
+		}
+		return nil
 	})
 }
 
-func indexFunc(name string, v, x any, f func(_, _ []any) any) any {
+func indexFunc(name string, v, x any, f func(_, _ []any) any, g func(_, _ string) any) any {
 	switch v := v.(type) {
 	case nil:
 		return nil
@@ -618,7 +653,11 @@ func indexFunc(name string, v, x any, f func(_, _ []any) any) any {
 		}
 	case string:
 		if x, ok := x.(string); ok {
-			return f(explode(v), explode(x))
+			// Invalid bytes become U+FFFD in explode, so they match each other.
+			if !utf8.ValidString(v) || !utf8.ValidString(x) {
+				return f(explode(v), explode(x))
+			}
+			return g(v, x)
 		}
 		return &func1TypeError{name, v, x}
 	default:
