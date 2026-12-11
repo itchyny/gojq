@@ -412,6 +412,42 @@ func TestCodeRun_RaceInputIter(t *testing.T) {
 	}
 }
 
+func TestCodeRun_RaceDelpaths(t *testing.T) {
+	query, err := gojq.Parse("del(.a), del(.b[0]), (.c |= empty)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := gojq.Compile(query)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := map[string]any{}
+	for i := range 100 {
+		x[fmt.Sprint(i)] = []any{i}
+	}
+	v := map[string]any{"a": 1, "b": []any{1, x}, "c": 1, "d": x}
+	var wg sync.WaitGroup
+	for range 10 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 100 {
+				iter := code.Run(v)
+				for {
+					got, ok := iter.Next()
+					if !ok {
+						break
+					}
+					if err, ok := got.(error); ok {
+						t.Errorf("unexpected error: %v", err)
+					}
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}
+
 func BenchmarkCompile(b *testing.B) {
 	cnt, err := os.ReadFile("builtin.jq")
 	if err != nil {
