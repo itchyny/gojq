@@ -356,7 +356,7 @@ func (c *compiler) compileFuncDef(e *FuncDef, builtin bool) error {
 		for _, arg := range e.Args {
 			if arg[0] == '$' {
 				c.appendCodeInfo(arg[1:])
-				w := c.createVariable(arg[1:])
+				w := c.newVariable()
 				c.append(&code{op: opstore, v: w})
 				vis = append(vis, varIndex{arg, w})
 			} else {

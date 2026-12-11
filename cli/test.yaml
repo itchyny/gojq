@@ -2949,14 +2949,19 @@
 
 - name: function declaration with function reference to value argument
   args:
+    - 'def f($x): x; f(1)'
+  input: 'null'
+  error: |
+    function not defined: x/0
+  exit_code: 3
+
+- name: function declaration with value argument not shadowing functions
+  args:
     - -c
-    - 'def f($x; $y): [$x, x, $y, y]; f(1,2; 3,4)'
+    - 'def x: 0; def f($x; g; $g): [$x, x, g, $g]; f(1; 2; 3)'
   input: 'null'
   expected: |
-    [1,1,2,3,3,4]
-    [1,1,2,4,3,4]
-    [2,1,2,3,3,4]
-    [2,1,2,4,3,4]
+    [1,0,2,3]
 
 - name: function declaration inside query
   args:
