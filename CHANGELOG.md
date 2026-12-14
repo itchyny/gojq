@@ -1,4 +1,31 @@
 # Changelog
+## [v0.12.21](https://github.com/itchyny/gojq/compare/v0.12.20..v0.12.21) (2026-12-15)
+* fix `import` and `include` directives to accept an array of search paths,
+  and not to fall back to the library paths when search paths are specified
+* fix circular module imports to report an error instead of stack overflow
+* fix comparison of large integers and floats to compare exactly,
+  including in `contains` and `inside` functions
+* fix update-assignment operator on slice paths to avoid cyclic values
+* fix assignment operators extending a slice not to overwrite following elements
+* fix assignment operators, `del`, `delpaths`, and `map_values` functions
+  not to modify unrelated values on address reuse
+* fix data race in `delpaths` function when running queries concurrently on the same value
+* fix value arguments of function declarations not to be referable as filters
+* fix format strings to be allowed in object keys and indexing
+* fix `transpose` function to treat null elements as empty arrays
+* fix `isfinite` function to return false for NaN
+* fix `fdim` function to return zero for equal infinities
+* fix `implode` function to emit an error on NaN codepoints
+* fix `@base64d` format to reject characters after padding
+* fix `capture`, `sub`, and `gsub` functions with duplicate group names
+* fix date and time functions to round fractional seconds to the nearest nanosecond
+* fix `halt_error` function not to exit successfully with codes like 256 and NaN
+* fix error excerpt to keep a valid U+FFFD at the end of the line
+* fix write errors of output separators to be reported
+* support `--indent -1` option to use tabs for indentation
+* improve performance of `match`, `splits`, `sub`, `gsub`, `index`, `rindex`,
+  `indices`, and `tostring` functions
+
 ## [v0.12.20](https://github.com/itchyny/gojq/compare/v0.12.19..v0.12.20) (2026-11-01)
 * implement `gojq.ToInt` and `gojq.ToFloat64` for converting number values
 * fix destructuring alternative operator (`?//`) to reset variables of
