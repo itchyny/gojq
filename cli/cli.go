@@ -146,11 +146,13 @@ Usage:
 	if i := cli.outputIndent; i != nil {
 		if *i > 9 {
 			return fmt.Errorf("too many indentation count: %d", *i)
+		} else if *i == -1 {
+			cli.outputIndent, cli.outputTab = nil, true
 		} else if *i < 0 {
 			return fmt.Errorf("negative indentation count: %d", *i)
 		}
 	}
-	if opts.OutputYAML && opts.OutputTab {
+	if opts.OutputYAML && cli.outputTab {
 		return errors.New("cannot use tabs for YAML output")
 	}
 	cli.inputRaw, cli.inputStream, cli.inputYAML, cli.inputSlurp =

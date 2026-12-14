@@ -8039,14 +8039,30 @@
   error: |
     too many indentation count: 10
 
-- name: indent option negative indentation count error
+- name: indent option with value -1
   args:
     - --indent
     - -1
     - '.'
   input: '{ "foo": { "baz": ["hello", "world"] } }'
+  expected: |
+    {
+    	"foo": {
+    		"baz": [
+    			"hello",
+    			"world"
+    		]
+    	}
+    }
+
+- name: indent option negative indentation count error
+  args:
+    - --indent
+    - -2
+    - '.'
+  input: '{ "foo": { "baz": ["hello", "world"] } }'
   error: |
-    negative indentation count: -1
+    negative indentation count: -2
 
 - name: indent option without argument
   args:
@@ -8699,6 +8715,16 @@
   input: '{ "foo": { "baz": ["hello", "world"] } }'
   error: |
     too many indentation count: 10
+
+- name: yaml output with indent option -1 error
+  args:
+    - --yaml-output
+    - --indent
+    - -1
+    - '.'
+  input: '{ "foo": { "baz": ["hello", "world"] } }'
+  error: |
+    cannot use tabs for YAML output
 
 - name: yaml output with tab option error
   args:
