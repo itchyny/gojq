@@ -4862,6 +4862,14 @@
     [0.2,0.3,0.4,0.4]
     [0.1,0.2,0.1,0.3]
 
+- name: fdim/2 function with infinite
+  args:
+    - -c
+    - '[fdim(infinite,-infinite; infinite,-infinite)]'
+  input: 'null'
+  expected: |
+    [0,0,1.7976931348623157e+308,0]
+
 - name: fdim/2, fmax/2, fmin/2 functions with nan
   args:
     - -c

@@ -167,7 +167,7 @@ func init() {
 		"atan2":          mathFunc2("atan2", math.Atan2),
 		"copysign":       mathFunc2("copysign", math.Copysign),
 		"drem":           mathFunc2("drem", funcDrem),
-		"fdim":           mathFunc2("fdim", math.Dim),
+		"fdim":           mathFunc2("fdim", funcFdim),
 		"fmax":           mathFunc2("fmax", funcFmax),
 		"fmin":           mathFunc2("fmin", funcFmin),
 		"fmod":           mathFunc2("fmod", math.Mod),
@@ -1406,6 +1406,13 @@ func funcDrem(l, r float64) float64 {
 		return math.Copysign(x, l)
 	}
 	return x
+}
+
+func funcFdim(l, r float64) float64 {
+	if l <= r {
+		return 0
+	}
+	return l - r
 }
 
 func funcFmax(l, r float64) float64 {
