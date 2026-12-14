@@ -2538,6 +2538,14 @@
     "implode cannot be applied to: array ([[]])"
     "implode cannot be applied to: array ([{}])"
 
+- name: implode function error against nan
+  args:
+    - '[nan], [65, nan] | try implode catch .'
+  input: 'null'
+  expected: |
+    "implode cannot be applied to: array ([null])"
+    "implode cannot be applied to: array ([65,null])"
+
 - name: split/1 function
   args:
     - 'split(", ","") | join("/")'
