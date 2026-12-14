@@ -20,6 +20,7 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+	"unsafe"
 
 	"github.com/itchyny/timefmt-go"
 )
@@ -1509,15 +1510,16 @@ func funcIsnormal(v any) any {
 // An `allocator` creates new maps and slices, stores the allocated addresses.
 // This allocator is used to reduce allocations on assignment operator (`=`),
 // update-assignment operator (`|=`), and the `map_values`, `del`, `delpaths`
-// functions.
-type allocator map[uintptr]struct{}
+// functions. The keys keep the allocated values alive, so that their addresses
+// are not reused by other values.
+type allocator map[unsafe.Pointer]struct{}
 
 func funcAllocator(any, []any) any {
 	return allocator{}
 }
 
 func (a allocator) allocated(v any) bool {
-	_, ok := a[reflect.ValueOf(v).Pointer()]
+	_, ok := a[reflect.ValueOf(v).UnsafePointer()]
 	return ok
 }
 
@@ -1535,7 +1537,7 @@ func (a allocator) release(v any) {
 func (a allocator) makeObject(l int) map[string]any {
 	v := make(map[string]any, l)
 	if a != nil {
-		a[reflect.ValueOf(v).Pointer()] = struct{}{}
+		a[reflect.ValueOf(v).UnsafePointer()] = struct{}{}
 	}
 	return v
 }
@@ -1543,7 +1545,7 @@ func (a allocator) makeObject(l int) map[string]any {
 func (a allocator) makeArray(l, c int) []any {
 	v := make([]any, l, max(l, c))
 	if a != nil {
-		a[reflect.ValueOf(v).Pointer()] = struct{}{}
+		a[reflect.ValueOf(v).UnsafePointer()] = struct{}{}
 	}
 	return v
 }
