@@ -31,7 +31,7 @@ jobs:
             gsub(" +#.*"; "") | splits(" \\$ ") |
             capture("(?<command>.+?)\n(?<output>.+)"; "m") |
             "if diff <(printf %s \(.output | @sh)) \\
-              <(\(.command | gsub("gojq"; "./gojq")) 2>&1); then
+              <(\(.command | gsub("gojq "; "./gojq ")) 2>&1); then
               echo ok: \(.command | @sh)
             else
               echo ng: \(.command | @sh); exit 1
