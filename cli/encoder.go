@@ -189,7 +189,14 @@ func (e *encoder) encodeObject(vs map[string]any) error {
 		key string
 		val any
 	}
-	kvs := make([]keyVal, len(vs))
+	// Keep the sort buffer on the stack for small objects.
+	var buf [8]keyVal
+	var kvs []keyVal
+	if len(vs) <= len(buf) {
+		kvs = buf[:len(vs)]
+	} else {
+		kvs = make([]keyVal, len(vs))
+	}
 	var i int
 	for k, v := range vs {
 		kvs[i] = keyVal{k, v}
