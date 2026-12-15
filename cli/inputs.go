@@ -130,6 +130,23 @@ func newStreamInputIter(r io.Reader, fname string) inputIter {
 	return &jsonInputIter{next: newJSONStream(dec).next, dec: dec, ir: ir, fname: fname}
 }
 
+type stdinInputIter struct {
+	inputIter
+	started bool
+}
+
+func (i *stdinInputIter) Next() (any, bool) {
+	i.started = true
+	return i.inputIter.Next()
+}
+
+func (i *stdinInputIter) Name() string {
+	if !i.started {
+		return ""
+	}
+	return i.inputIter.Name()
+}
+
 type nullInputIter struct {
 	err error
 }

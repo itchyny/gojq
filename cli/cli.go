@@ -240,6 +240,9 @@ Usage:
 		modulePaths = []string{"~/.jq", "$ORIGIN/../lib/gojq", "$ORIGIN/../lib"}
 	}
 	iter := cli.createInputIter(args)
+	if opts.InputNull && len(args) == 0 {
+		iter = &stdinInputIter{inputIter: iter}
+	}
 	defer iter.Close()
 	code, err := gojq.Compile(query,
 		gojq.WithModuleLoader(gojq.NewModuleLoader(modulePaths)),
@@ -250,7 +253,7 @@ Usage:
 		gojq.WithFunction("input_filename", 0, 0,
 			func(iter inputIter) func(any, []any) any {
 				return func(any, []any) any {
-					if fname := iter.Name(); fname != "" && (len(args) > 0 || !opts.InputNull) {
+					if fname := iter.Name(); fname != "" {
 						return fname
 					}
 					return nil
