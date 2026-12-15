@@ -3067,6 +3067,13 @@
     1200000000000000000000
     -900000000000000000000
 
+- name: division of integers outside the floating-point range
+  args:
+    - -nc
+    - '("5" + "0" * 307 | tonumber) as $n | [5 * $n / (4 * $n), 3 * $n / (4 * $n), -5 * $n / (2 * $n)]'
+  expected: |
+    [1.25,0.75,-2.5]
+
 - name: optional and division operator
   args:
     - '1?/1'
