@@ -7430,6 +7430,37 @@
   error: |
     @urid cannot be applied to "%5B1%2C%": invalid URL escape "%"
 
+- name: format strings @urid with multibyte characters
+  args:
+    - -c
+    - 'map(@urid)'
+  input: '["%C3%A9", "%E3%81%82+%E3%81%84", "%F0%9F%98%80", "%EF%BF%BD"]'
+  expected: |
+    ["é","あ+い","😀","�"]
+
+- name: format strings @urid with invalid UTF-8
+  args:
+    - -c
+    - '.[] | try @urid catch .'
+  input: '["%FF", "%80", "%C0%80", "%ED%A0%80", "%C3x"]'
+  expected: |
+    "@urid cannot be applied to \"%FF\": invalid UTF-8 sequence"
+    "@urid cannot be applied to \"%80\": invalid UTF-8 sequence"
+    "@urid cannot be applied to \"%C0%80\": invalid UTF-8 sequence"
+    "@urid cannot be applied to \"%ED%A0%80\": invalid UTF-8 sequence"
+    "@urid cannot be applied to \"%C3x\": invalid UTF-8 sequence"
+
+- name: format strings @urid with truncated multibyte characters
+  args:
+    - -c
+    - '.[] | try @urid catch .'
+  input: '["%C3", "%E3%81", "%F0%93%81", "a%F0%9F%98"]'
+  expected: |
+    "@urid cannot be applied to \"%C3\": invalid UTF-8 sequence"
+    "@urid cannot be applied to \"%E3%81\": invalid UTF-8 sequence"
+    "@urid cannot be applied to \"%F0%93%81\": invalid UTF-8 sequence"
+    "@urid cannot be applied to \"a%F0%9F%98\": invalid UTF-8 sequence"
+
 - name: format strings @csv
   args:
     - '@csv'

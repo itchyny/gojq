@@ -925,6 +925,9 @@ func funcToURId(v any) any {
 	if err != nil {
 		return &func0WrapError{"@urid", v, err}
 	}
+	if !utf8.ValidString(x) {
+		return &func0WrapError{"@urid", v, errors.New("invalid UTF-8 sequence")}
+	}
 	return x
 }
 
