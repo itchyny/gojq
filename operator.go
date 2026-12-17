@@ -305,6 +305,11 @@ func funcOpNegate(v any) any {
 }
 
 func funcOpAdd(_, l, r any) any {
+	if l == nil {
+		return r
+	} else if r == nil {
+		return l
+	}
 	return binopTypeSwitch(l, r,
 		func(l, r int) any {
 			if v := l + r; (v >= l) == (r >= 0) {
@@ -340,15 +345,7 @@ func funcOpAdd(_, l, r any) any {
 			maps.Copy(m, r)
 			return m
 		},
-		func(l, r any) any {
-			if l == nil {
-				return r
-			}
-			if r == nil {
-				return l
-			}
-			return &binopTypeError{"add", l, r}
-		},
+		func(l, r any) any { return &binopTypeError{"add", l, r} },
 	)
 }
 

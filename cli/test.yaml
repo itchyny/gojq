@@ -3407,6 +3407,18 @@
     2
     null
 
+- name: add null to numbers keeping precision
+  args:
+    - -c
+    - '.[] + null, null + .[], add(null, .[1], null)'
+  input: '[1.10, 100000000000000000000.5]'
+  expected: |
+    1.10
+    100000000000000000000.5
+    1.10
+    100000000000000000000.5
+    100000000000000000000.5
+
 - name: subtract null
   args:
     - '.[] - .[]'
