@@ -1310,15 +1310,18 @@ func sortItems(name string, v, x any) ([]*sortItem, error) {
 }
 
 func funcSort(v any) any {
-	return sortBy("sort", v, v)
+	vs, ok := v.([]any)
+	if !ok {
+		return &func0TypeError{"sort", v}
+	}
+	rs := make([]any, len(vs))
+	copy(rs, vs)
+	slices.SortStableFunc(rs, Compare)
+	return rs
 }
 
 func funcSortBy(v, x any) any {
-	return sortBy("sort_by", v, x)
-}
-
-func sortBy(name string, v, x any) any {
-	items, err := sortItems(name, v, x)
+	items, err := sortItems("sort_by", v, x)
 	if err != nil {
 		return err
 	}
