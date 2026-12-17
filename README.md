@@ -120,7 +120,7 @@ def ifloor: floor | tostring | tonumber;
 ### Fixes of jq issues
 
 - gojq does not join the last line of a raw input file with no newline character at the end to the first line of the next file ([jq#2374](https://github.com/jqlang/jq/issues/2374)).
-- gojq allows `@base64d` to decode into binary strings ([jq#1931](https://github.com/jqlang/jq/issues/1931)).
+- gojq allows `@base64d` and `@urid` to decode into binary strings ([jq#1931](https://github.com/jqlang/jq/issues/1931)).
 - gojq deals with `%f` in `strftime` and `strptime` ([jq#1409](https://github.com/jqlang/jq/issues/1409)).
 - gojq parses timezone offsets with `fromdate` and `fromdateiso8601` ([jq#1053](https://github.com/jqlang/jq/issues/1053)).
 - gojq supports timezone names and offsets with `%Z` and `%z` in `strptime` ([jq#929](https://github.com/jqlang/jq/issues/929), [jq#2195](https://github.com/jqlang/jq/issues/2195)).
