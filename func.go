@@ -1202,6 +1202,9 @@ type rangeIter struct {
 }
 
 func (it *rangeIter) Next() (any, bool) {
+	if f, ok := it.value.(float64); ok && math.IsNaN(f) {
+		return nil, false
+	}
 	if Compare(it.step, 0)*Compare(it.value, it.end) >= 0 {
 		return nil, false
 	}
@@ -1211,12 +1214,18 @@ func (it *rangeIter) Next() (any, bool) {
 }
 
 func funcRange(_ any, xs []any) any {
+	var hasNaN bool
 	for _, x := range xs {
-		switch x.(type) {
-		case int, float64, *big.Int, json.Number:
+		switch x := x.(type) {
+		case float64:
+			hasNaN = hasNaN || math.IsNaN(x)
+		case int, *big.Int, json.Number:
 		default:
 			return &func0TypeError{"range", x}
 		}
+	}
+	if hasNaN {
+		return emptyIter{}
 	}
 	return &rangeIter{xs[0], xs[1], xs[2]}
 }
