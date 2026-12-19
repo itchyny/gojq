@@ -849,12 +849,7 @@ func funcASCIIDowncase(v any) any {
 	if !ok {
 		return &func0TypeError{"ascii_downcase", v}
 	}
-	return strings.Map(func(r rune) rune {
-		if 'A' <= r && r <= 'Z' {
-			return r + ('a' - 'A')
-		}
-		return r
-	}, s)
+	return asciiCase(s, 'A', 'Z')
 }
 
 func funcASCIIUpcase(v any) any {
@@ -862,12 +857,30 @@ func funcASCIIUpcase(v any) any {
 	if !ok {
 		return &func0TypeError{"ascii_upcase", v}
 	}
-	return strings.Map(func(r rune) rune {
-		if 'a' <= r && r <= 'z' {
-			return r - ('a' - 'A')
+	return asciiCase(s, 'a', 'z')
+}
+
+// Convert only ASCII letters, preserving arbitrary bytes in binary strings.
+func asciiCase(s string, lo, hi byte) string {
+	var sb strings.Builder
+	var start int
+	for i := range len(s) {
+		if c := s[i]; lo <= c && c <= hi {
+			if start == 0 {
+				sb.Grow(len(s))
+			}
+			if start < i {
+				sb.WriteString(s[start:i])
+			}
+			sb.WriteByte(c ^ ('a' - 'A'))
+			start = i + 1
 		}
-		return r
-	}, s)
+	}
+	if start == 0 {
+		return s
+	}
+	sb.WriteString(s[start:])
+	return sb.String()
 }
 
 func funcToJSON(v any) any {

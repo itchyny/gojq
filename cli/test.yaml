@@ -2681,6 +2681,14 @@
   expected: |
     "@ABC XYZ[] `ABC XYZ{} Αα"
 
+- name: ascii_downcase and ascii_upcase functions on binary strings
+  args:
+    - '@urid | (ascii_downcase, ascii_upcase) | @uri'
+  input: '"%FFA%80z%00"'
+  expected: |
+    "%FFa%80z%00"
+    "%FFA%80Z%00"
+
 - name: walk function
   args:
     - -c
