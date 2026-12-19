@@ -45,20 +45,23 @@ func validColor(x string) bool {
 }
 
 func setColors(colors string) error {
-	var color string
-	for _, target := range []*[]byte{
+	targets := [...]*[]byte{
 		&nullColor, &falseColor, &trueColor, &numberColor,
 		&stringColor, &objectKeyColor, &arrayColor, &objectColor,
-	} {
+	}
+	var parsed [len(targets)][]byte
+	var color string
+	for i := range targets {
 		color, colors, _ = strings.Cut(colors, ":")
 		if color != "" {
 			if !validColor(color) {
 				return fmt.Errorf("invalid color: %q", color)
 			}
-			*target = newColor(color)
-		} else {
-			*target = nil
+			parsed[i] = newColor(color)
 		}
+	}
+	for i, target := range targets {
+		*target = parsed[i]
 	}
 	return nil
 }
