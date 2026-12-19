@@ -419,16 +419,21 @@ type pathValue struct {
 func (env *env) pathIntact(v any) bool {
 	w := env.paths.top().value
 	switch v := v.(type) {
-	case []any, map[string]any:
-		switch w.(type) {
-		case []any, map[string]any:
-			v, w := reflect.ValueOf(v), reflect.ValueOf(w)
-			return v.Pointer() == w.Pointer() && v.Len() == w.Len()
+	case []any:
+		if w, ok := w.([]any); ok {
+			return reflect.ValueOf(v).Pointer() == reflect.ValueOf(w).Pointer() && len(v) == len(w)
 		}
+		return false
+	case map[string]any:
+		if w, ok := w.(map[string]any); ok {
+			return reflect.ValueOf(v).Pointer() == reflect.ValueOf(w).Pointer() && len(v) == len(w)
+		}
+		return false
 	case float64:
 		if w, ok := w.(float64); ok {
 			return v == w || math.IsNaN(v) && math.IsNaN(w)
 		}
+		return false
 	}
 	return v == w
 }
