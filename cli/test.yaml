@@ -7747,6 +7747,24 @@
     boolean flag `--compact-output' cannot have an argument
   exit_code: 2
 
+- name: args option with value
+  args:
+    - --args=foo
+    - '.'
+  input: '0'
+  error: |
+    flag `--args' cannot have an argument
+  exit_code: 2
+
+- name: jsonargs option with value
+  args:
+    - --jsonargs=1
+    - '.'
+  input: '0'
+  error: |
+    flag `--jsonargs' cannot have an argument
+  exit_code: 2
+
 - name: raw string output short option
   args:
     - -r
