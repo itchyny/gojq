@@ -3,11 +3,13 @@ package cli
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 )
 
 func parseFlags(args []string, opts any) ([]string, error) {
+	args = slices.Clone(args)
 	rest := make([]string, 0, len(args))
 	val := reflect.ValueOf(opts).Elem()
 	typ := val.Type()
@@ -47,6 +49,9 @@ func parseFlags(args []string, opts any) ([]string, error) {
 					if val, ok = longToValue[arg[2:j]]; ok {
 						if val.Kind() == reflect.Bool {
 							return nil, fmt.Errorf("boolean flag `%s' cannot have an argument", arg[:j])
+						}
+						if _, ok := longToPositional[arg[2:j]]; ok {
+							return nil, fmt.Errorf("flag `%s' cannot have an argument", arg[:j])
 						}
 						args[i] = arg[j+1:]
 						arg = arg[:j]
