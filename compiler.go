@@ -189,8 +189,7 @@ func (c *compiler) compileImport(i *Import) error {
 		if q, err = moduleLoader.LoadModule(path); err != nil {
 			return err
 		}
-	}
-	if q == nil {
+	} else {
 		return fmt.Errorf("module not found: %q", path)
 	}
 	c.appendCodeInfo("module " + path)
@@ -1290,8 +1289,7 @@ func (c *compiler) funcModulemeta(v any, _ []any) any {
 		if q, err = moduleLoader.LoadModule(s); err != nil {
 			return err
 		}
-	}
-	if q == nil {
+	} else {
 		return fmt.Errorf("module not found: %q", s)
 	}
 	meta := q.Meta.ToValue()
