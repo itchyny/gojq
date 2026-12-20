@@ -50,6 +50,45 @@ func TestWithModuleLoaderError(t *testing.T) {
 	}
 }
 
+func TestWithModuleLoaderMissingLoadModule(t *testing.T) {
+	loader := &moduleLoaderJSON{}
+	query, err := gojq.Parse(`import "module1" as m; m::f`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = gojq.Compile(query, gojq.WithModuleLoader(loader))
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	if got, expected := err.Error(), `module not found: "module1"`; got != expected {
+		t.Errorf("expected: %v, got: %v", expected, got)
+	}
+
+	query, err = gojq.Parse("modulemeta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := gojq.Compile(query, gojq.WithModuleLoader(loader))
+	if err != nil {
+		t.Fatal(err)
+	}
+	iter := code.Run("module1")
+	v, ok := iter.Next()
+	if !ok {
+		t.Fatal("should emit an error but got no output")
+	}
+	if err, ok := v.(error); ok {
+		if expected := `module not found: "module1"`; err.Error() != expected {
+			t.Errorf("expected: %v, got: %v", expected, err)
+		}
+	} else {
+		t.Errorf("should emit an error but got: %v", v)
+	}
+	if v, ok := iter.Next(); ok {
+		t.Errorf("should not emit a value but got: %v", v)
+	}
+}
+
 func TestWithModuleLoader_modulemeta(t *testing.T) {
 	query, err := gojq.Parse(`
 		"module1", "module2", "module3" | modulemeta
