@@ -6584,6 +6584,24 @@
   expected: |
     null
 
+- name: input_filename function with inputs from stdin and null input option
+  args:
+    - -n
+    - 'input_filename, (inputs | input_filename), input_filename'
+  input: '0 1'
+  expected: |
+    null
+    "<stdin>"
+    "<stdin>"
+    "<stdin>"
+
+- name: input_filename function with empty stdin and null input option
+  args:
+    - -n
+    - 'inputs, input_filename'
+  expected: |
+    "<stdin>"
+
 - name: input_filename function with raw string input option
   args:
     - --raw-input

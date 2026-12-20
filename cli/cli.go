@@ -250,7 +250,7 @@ Usage:
 		gojq.WithFunction("input_filename", 0, 0,
 			func(iter inputIter) func(any, []any) any {
 				return func(any, []any) any {
-					if fname := iter.Name(); fname != "" && (len(args) > 0 || !opts.InputNull) {
+					if fname := iter.Name(); fname != "" {
 						return fname
 					}
 					return nil
@@ -338,7 +338,7 @@ func (cli *cli) createInputIter(args []string) (iter inputIter) {
 		}()
 	}
 	if len(args) == 0 {
-		return newIter(cli.inStream, "<stdin>")
+		return &stdinInputIter{inputIter: newIter(cli.inStream, "<stdin>")}
 	}
 	return newFilesInputIter(newIter, args, cli.inStream)
 }
