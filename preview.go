@@ -33,10 +33,16 @@ func Preview(v any) string {
 	return string(bs)
 }
 
+type limitExceeded struct{}
+
 func jsonLimitedMarshal(v any, n int) (bs []byte) {
 	w := &limitedWriter{buf: make([]byte, n)}
 	defer func() {
-		_ = recover()
+		if r := recover(); r != nil {
+			if _, ok := r.(limitExceeded); !ok {
+				panic(r)
+			}
+		}
 		bs = w.Bytes()
 	}()
 	(&encoder{w: w}).encode(v)
@@ -51,7 +57,7 @@ type limitedWriter struct {
 func (w *limitedWriter) Write(bs []byte) (int, error) {
 	n := copy(w.buf[w.off:], bs)
 	if w.off += n; w.off == len(w.buf) {
-		panic(struct{}{})
+		panic(limitExceeded{})
 	}
 	return n, nil
 }
@@ -59,7 +65,7 @@ func (w *limitedWriter) Write(bs []byte) (int, error) {
 func (w *limitedWriter) WriteByte(b byte) error {
 	w.buf[w.off] = b
 	if w.off++; w.off == len(w.buf) {
-		panic(struct{}{})
+		panic(limitExceeded{})
 	}
 	return nil
 }
@@ -67,7 +73,7 @@ func (w *limitedWriter) WriteByte(b byte) error {
 func (w *limitedWriter) WriteString(s string) (int, error) {
 	n := copy(w.buf[w.off:], s)
 	if w.off += n; w.off == len(w.buf) {
-		panic(struct{}{})
+		panic(limitExceeded{})
 	}
 	return n, nil
 }

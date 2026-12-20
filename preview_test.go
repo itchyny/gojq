@@ -120,4 +120,20 @@ func TestPreview(t *testing.T) {
 			}
 		})
 	}
+	for _, tc := range []struct {
+		value    any
+		expected string
+	}{
+		{[]int{0}, "invalid type: []int ([0])"},
+		{[]any{1, []int{0}}, "invalid type: []int ([0])"},
+	} {
+		func() {
+			defer func() {
+				if got := recover(); got != tc.expected {
+					t.Errorf("Preview(%v) should panic: got %v, expected %v", tc.value, got, tc.expected)
+				}
+			}()
+			_ = gojq.Preview(tc.value)
+		}()
+	}
 }
