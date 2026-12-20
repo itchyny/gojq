@@ -385,6 +385,43 @@ func TestQueryRun_NonNilSlice(t *testing.T) {
 	}
 }
 
+func TestQueryRun_PathNilSliceMap(t *testing.T) {
+	query, err := gojq.Parse("path(., $x)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := gojq.Compile(query, gojq.WithVariables([]string{"$x"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	testCases := []struct {
+		input, x any
+		expected []any
+	}{
+		{[]any(nil), map[string]any(nil), []any{[]any{}, "invalid path against: object ({})"}},
+		{map[string]any(nil), []any(nil), []any{[]any{}, "invalid path against: array ([])"}},
+	}
+	for _, tc := range testCases {
+		t.Run(fmt.Sprintf("%#v", tc.input), func(t *testing.T) {
+			var got []any
+			iter := code.Run(tc.input, tc.x)
+			for {
+				v, ok := iter.Next()
+				if !ok {
+					break
+				}
+				if err, ok := v.(error); ok {
+					v = err.Error()
+				}
+				got = append(got, v)
+			}
+			if !reflect.DeepEqual(got, tc.expected) {
+				t.Errorf("expected: %#v, got: %#v", tc.expected, got)
+			}
+		})
+	}
+}
+
 func TestQueryRun_Race(t *testing.T) {
 	query, err := gojq.Parse("range(10)")
 	if err != nil {
