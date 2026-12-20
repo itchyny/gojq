@@ -82,6 +82,7 @@ jobs:
 
   docker:
     name: Docker
+    needs: build
     permissions:
       attestations: write
       contents: read
@@ -89,8 +90,27 @@ jobs:
       packages: write
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: goxz
+          path: goxz
+      - name: Extract executables
+        run: |
+          for arch in amd64 arm64; do
+            mkdir -p "docker/$arch"
+            tar xzf goxz/gojq_*_linux_"$arch".tar.gz -C "docker/$arch" \
+              --strip-components=1 --wildcards '*/gojq'
+          done
+      - name: Generate Dockerfile
+        run: |
+          tee docker/Dockerfile <<'EOF'
+          FROM gcr.io/distroless/static-debian13:debug
+          ARG TARGETARCH
+          COPY ${TARGETARCH}/gojq /
+          ENTRYPOINT ["/gojq"]
+          CMD ["--help"]
+          EOF
       - name: Docker metadata
         uses: docker/metadata-action@v6
         id: metadata
@@ -119,18 +139,20 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.repository_owner }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ github.token }}
       - name: Build and release Docker image
         id: build
         uses: docker/build-push-action@v7
         with:
-          context: .
+          context: docker
           push: ${{ startsWith(github.ref, 'refs/tags/v') }}
           provenance: false
           platforms: linux/amd64, linux/arm64
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
           annotations: ${{ steps.metadata.outputs.annotations }}
+        env:
+          DOCKER_BUILD_SUMMARY: false
       - name: Attest build provenance
         if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/attest@v4
