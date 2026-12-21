@@ -934,7 +934,7 @@ func funcToURI(v any) any {
 }
 
 func funcToURId(v any) any {
-	x, err := url.QueryUnescape(strings.ReplaceAll(toString(v), "+", "%2B"))
+	x, err := url.PathUnescape(toString(v))
 	if err != nil {
 		return &func0WrapError{"@urid", v, err}
 	}
