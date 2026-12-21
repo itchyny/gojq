@@ -7460,6 +7460,14 @@
   expected: |
     "[1,{\"foo\":\"<div>&'\\\"()+</div>\"}]"
 
+- name: format strings @urid literal and escaped plus signs
+  args:
+    - '@urid'
+  input: |
+    "a+b%2Bc%20d"
+  expected: |
+    "a+b+c d"
+
 - name: format strings @urid error
   args:
     - '@urid'
