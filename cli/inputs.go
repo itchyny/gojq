@@ -106,6 +106,10 @@ func (i *jsonInputIter) Next() (any, bool) {
 		i.err = &jsonParseError{i.fname, i.ir.getContents(offset, line), i.line, err}
 		return i.err, true
 	}
+	if err := gojq.CheckNumberLiterals(v); err != nil {
+		i.err = err
+		return err, true
+	}
 	if buf := i.ir.buf; buf != nil && buf.Len() >= 16*1024 {
 		consumed := i.dec.InputOffset() - i.offset
 		i.line += bytes.Count(buf.Next(int(consumed)), []byte{'\n'})
@@ -306,6 +310,10 @@ func (i *yamlInputIter) Next() (any, bool) {
 		}
 		i.err = &yamlParseError{i.fname, i.ir.getContents(nil, nil), err}
 		return i.err, true
+	}
+	if err := gojq.CheckNumberLiterals(v); err != nil {
+		i.err = err
+		return err, true
 	}
 	return v, true
 }

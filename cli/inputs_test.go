@@ -47,6 +47,12 @@ func TestJSONInputIter(t *testing.T) {
 			},
 		},
 		{
+			name:        "number literal too long",
+			input:       strings.Repeat("9", 10001),
+			expected:    []any{},
+			expectedErr: "number literal too long: 10001 characters (limit 10000)",
+		},
+		{
 			name:     "unexpected EOF error",
 			input:    "0[1",
 			expected: []any{json.Number("0")},
