@@ -1504,36 +1504,39 @@ func (c *compiler) compileUnary(e *Unary) error {
 }
 
 func (c *compiler) compileFormat(format string) error {
-	return c.compileString(&String{
-		Format:  format,
-		Queries: []*Query{{Term: &Term{Type: TermTypeIdentity}}},
-	})
+	if name := formatToFunc(format); name != "" {
+		return c.compileCall(name, nil)
+	}
+	return c.compileCall(
+		"format",
+		[]*Query{{Term: &Term{Type: TermTypeString, Str: &String{Str: format[1:]}}}},
+	)
 }
 
-func formatToFunc(format string) *Func {
+func formatToFunc(format string) string {
 	switch format {
 	case "@text":
-		return &Func{Name: "tostring"}
+		return "tostring"
 	case "@json":
-		return &Func{Name: "tojson"}
+		return "tojson"
 	case "@html":
-		return &Func{Name: "_tohtml"}
+		return "_tohtml"
 	case "@uri":
-		return &Func{Name: "_touri"}
+		return "_touri"
 	case "@urid":
-		return &Func{Name: "_tourid"}
+		return "_tourid"
 	case "@csv":
-		return &Func{Name: "_tocsv"}
+		return "_tocsv"
 	case "@tsv":
-		return &Func{Name: "_totsv"}
+		return "_totsv"
 	case "@sh":
-		return &Func{Name: "_tosh"}
+		return "_tosh"
 	case "@base64":
-		return &Func{Name: "_tobase64"}
+		return "_tobase64"
 	case "@base64d":
-		return &Func{Name: "_tobase64d"}
+		return "_tobase64d"
 	default:
-		return nil
+		return ""
 	}
 }
 
@@ -1542,19 +1545,11 @@ func (c *compiler) compileString(s *String) error {
 		c.append(&code{op: opconst, v: s.Str})
 		return nil
 	}
-	f := &Func{Name: "tostring"}
-	if s.Format != "" {
-		if f = formatToFunc(s.Format); f == nil {
-			f = &Func{
-				Name: "format",
-				Args: []*Query{{Term: &Term{Type: TermTypeString, Str: &String{Str: s.Format[1:]}}}},
-			}
-		}
-	}
+	format := cmp.Or(s.Format, "@text")
 	var q *Query
 	for _, e := range s.Queries {
 		if e.Term.Str == nil {
-			e = &Query{Left: e, Op: OpPipe, Right: &Query{Term: &Term{Type: TermTypeFunc, Func: f}}}
+			e = &Query{Left: e, Op: OpPipe, Right: &Query{Term: &Term{Type: TermTypeFormat, Format: format}}}
 		}
 		if q == nil {
 			q = e
