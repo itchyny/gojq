@@ -98,3 +98,50 @@ func parseNumber(v json.Number) any {
 	}
 	return math.Inf(1)
 }
+
+// maxNumberLiteralLength is the maximum length of a numeric literal that gojq
+// converts into a number value.
+//
+// Converting a numeric literal into a big.Int is quadratic in the length of the
+// literal: measured on this code, a 10,000 character literal takes about 4ms, a
+// 1,000,000 character literal 1.3s, a 4,000,000 character literal 19s and an
+// 8,000,000 character literal 75s, where jq answers all of them in under 40ms
+// because it converts through strtod. jq bounds the same conversion in its JSON
+// parser (DEC_MAX_DIGITS); gojq has no JSON parser of its own, so the bound is
+// applied wherever gojq turns text into values. The threshold is set from that
+// measured cost rather than from jq's limit, which only keeps jq's decimal
+// library in range: 10,000 characters bounds one conversion to a few
+// milliseconds, and it is also the depth gojq's decoders already refuse to
+// exceed. No number a program works with is anywhere near that long.
+const maxNumberLiteralLength = 10000
+
+func checkNumberLiteral(n json.Number) error {
+	if len(n) > maxNumberLiteralLength {
+		return &numberLiteralTooLongError{len(n)}
+	}
+	return nil
+}
+
+// CheckNumberLiterals returns an error if v contains a numeric literal longer
+// than gojq accepts, and nil otherwise. Call it on a value decoded with
+// [encoding/json.Decoder.UseNumber] before running a query on it, so that a
+// document cannot make gojq spend quadratic time converting a literal.
+func CheckNumberLiterals(v any) error {
+	switch v := v.(type) {
+	case json.Number:
+		return checkNumberLiteral(v)
+	case []any:
+		for _, v := range v {
+			if err := CheckNumberLiterals(v); err != nil {
+				return err
+			}
+		}
+	case map[string]any:
+		for _, v := range v {
+			if err := CheckNumberLiterals(v); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

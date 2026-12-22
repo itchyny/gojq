@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"strings"
 	"testing"
 
 	"github.com/itchyny/gojq"
@@ -83,6 +84,57 @@ func TestToFloat64(t *testing.T) {
 			if !(got == tc.expected || math.IsNaN(got) && math.IsNaN(tc.expected)) || ok != tc.ok {
 				t.Errorf("ToFloat64(%v): got (%v, %t), expected (%v, %t)",
 					tc.value, got, ok, tc.expected, tc.ok)
+			}
+		})
+	}
+}
+
+func TestNumberLiteralTooLong(t *testing.T) {
+	literal := strings.Repeat("9", 10001)
+	for _, src := range []string{"fromjson", "tonumber"} {
+		t.Run(src, func(t *testing.T) {
+			q, err := gojq.Parse(src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			code, err := gojq.Compile(q)
+			if err != nil {
+				t.Fatal(err)
+			}
+			iter := code.Run(literal)
+			v, ok := iter.Next()
+			if !ok {
+				t.Fatal("no value")
+			}
+			if _, ok := v.(error); !ok {
+				t.Fatalf("%s accepted a %d character numeric literal: %v", src, len(literal), v)
+			}
+			if v, ok := iter.Next(); ok {
+				t.Fatalf("%s returned an extra value: %v", src, v)
+			}
+		})
+	}
+}
+
+func TestCheckNumberLiterals(t *testing.T) {
+	short := strings.Repeat("9", 10000)
+	long := strings.Repeat("9", 10001)
+	for _, tc := range []struct {
+		name     string
+		value    any
+		expected bool
+	}{
+		{"nil", nil, false},
+		{"short", json.Number(short), false},
+		{"long", json.Number(long), true},
+		{"array", []any{json.Number(short), json.Number(long)}, true},
+		{"object", map[string]any{"a": []any{json.Number(short)}, "b": json.Number(long)}, true},
+		{"nested ok", map[string]any{"a": []any{json.Number(short), "x", 1.5}}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := gojq.CheckNumberLiterals(tc.value)
+			if got := err != nil; got != tc.expected {
+				t.Fatalf("CheckNumberLiterals: got error %v, expected error %t", err, tc.expected)
 			}
 		})
 	}

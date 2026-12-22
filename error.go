@@ -1,6 +1,9 @@
 package gojq
 
-import "strconv"
+import (
+	"fmt"
+	"strconv"
+)
 
 // ValueError is an interface for errors with a value for internal function.
 // Return an error implementing this interface when you want to catch error
@@ -392,4 +395,13 @@ func typeErrorPreview(v any) string {
 	default:
 		return TypeOf(v) + " (" + Preview(v) + ")"
 	}
+}
+
+type numberLiteralTooLongError struct {
+	length int
+}
+
+func (err *numberLiteralTooLongError) Error() string {
+	return fmt.Sprintf("number literal too long: %d characters (limit %d)",
+		err.length, maxNumberLiteralLength)
 }

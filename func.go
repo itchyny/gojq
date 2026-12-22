@@ -474,6 +474,9 @@ func funcToNumber(v any) any {
 		if !newLexer(v).validNumber() {
 			return &func0WrapError{"tonumber", v, errors.New("invalid number")}
 		}
+		if err := checkNumberLiteral(json.Number(v)); err != nil {
+			return &func0WrapError{"tonumber", v, err}
+		}
 		return toNumber(v)
 	default:
 		return &func0TypeError{"tonumber", v}
@@ -900,6 +903,9 @@ func funcFromJSON(v any) any {
 	}
 	if _, err := dec.Token(); err != io.EOF {
 		return &func0TypeError{"fromjson", v}
+	}
+	if err := CheckNumberLiterals(w); err != nil {
+		return &func0WrapError{"fromjson", v, err}
 	}
 	return w
 }
