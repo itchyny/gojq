@@ -1576,9 +1576,13 @@ func (c *compiler) compileTermSuffix(e *Term, s *Suffix) error {
 		return nil
 	} else if s.Optional {
 		if len(e.SuffixList) > 0 {
-			if u := e.SuffixList[len(e.SuffixList)-1].toTerm(); u != nil {
+			t := e.SuffixList[len(e.SuffixList)-1]
+			if u := t.toTerm(); u != nil {
 				// no need to clone (ref: compileTerm)
 				e.SuffixList = e.SuffixList[:len(e.SuffixList)-1]
+				if t.Index != nil && t.Index.toIndexKey() == nil {
+					return c.compileOptionalIndex(e, t.Index)
+				}
 				if err := c.compileTerm(e); err != nil {
 					return err
 				}
@@ -1589,6 +1593,33 @@ func (c *compiler) compileTermSuffix(e *Term, s *Suffix) error {
 	} else {
 		return fmt.Errorf("invalid suffix: %s", s)
 	}
+}
+
+// compileOptionalIndex compiles e[f]? to f as $x | e | .[$x]?, because f should
+// be evaluated against the input of e, not against the output of e.
+func (c *compiler) compileOptionalIndex(e *Term, x *Index) error {
+	var binds []*Query
+	bind := func(name string, q *Query) *Query {
+		if q == nil {
+			return nil
+		}
+		binds = append(binds, &Query{Left: q, Patterns: []*Pattern{{Name: name}}})
+		return &Query{Term: &Term{Type: TermTypeFunc, Func: &Func{Name: name}}}
+	}
+	y := &Index{IsSlice: x.IsSlice}
+	if x.Str != nil {
+		y.Start = bind("$%index", &Query{Term: &Term{Type: TermTypeString, Str: x.Str}})
+	} else {
+		y.Start, y.End = bind("$%index", x.Start), bind("$%end", x.End)
+	}
+	q := &Query{Left: &Query{Term: e}, Op: OpPipe, Right: &Query{Term: &Term{
+		Type: TermTypeIndex, Index: y, SuffixList: []*Suffix{{Optional: true}},
+	}}}
+	for _, b := range slices.Backward(binds) {
+		b.Op, b.Right = OpPipe, q
+		q = b
+	}
+	return c.compileQuery(q)
 }
 
 func (c *compiler) compileCall(name string, args []*Query) error {

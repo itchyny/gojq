@@ -514,6 +514,54 @@
   expected: |
     0
 
+- name: optional indexing by query
+  args:
+    - -c
+    - '.[] | [.a[.i]?, .a[.i,.j]?, .a[.i:]?, .a[:.i]?, .a[.i:.j]?, .a."\(.i)"?, (.a | .[0]?)]'
+  input: |
+    [
+      {"a": [1, 2, 3], "i": 1, "j": 2},
+      {"a": {"x": 1, "y": 2}, "i": "x", "j": "y"},
+      {"a": null, "i": 1, "j": "x"},
+      {"a": 1, "i": 0, "j": "x"}
+    ]
+  expected: |
+    [2,2,3,[2,3],[1],[2],1]
+    [1,1,2,1]
+    [null,null,null,null,null,null,null,null]
+    []
+
+- name: optional indexing by query with variables and nested indices
+  args:
+    - -c
+    - '. as $x | .keys[] | [$x.map[.]?, $x.map[$x.keys[$x.map[.]]?]?]'
+  input: '{"keys": ["a", "b", "c"], "map": {"a": 1, "b": 0}}'
+  expected: |
+    [1,0]
+    [0,1]
+    [null]
+
+- name: optional indexing by query in paths
+  args:
+    - -c
+    - 'path(.a[.i,.j]?), path(.a[.i:]?), (.a[.i]? |= 9), del(.a[.i:]?)'
+  input: '{"a": [1, 2, 3], "i": 1, "j": "x"}'
+  expected: |
+    ["a",1]
+    ["a",{"end":null,"start":1}]
+    {"a":[1,9,3],"i":1,"j":"x"}
+    {"a":[1],"i":1,"j":"x"}
+
+- name: optional indexing by query with index error
+  args:
+    - -c
+    - '[.a["x",.i]?], .a[error("x")]?'
+  input: '{"a": [1, 2, 3], "i": 1}'
+  expected: |
+    [2]
+  error: |
+    error: x
+
 - name: error after optional operator
   args:
     - '1? | .foo'
