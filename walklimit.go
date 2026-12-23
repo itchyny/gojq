@@ -56,14 +56,16 @@ func walkTooLarge(name string, x any, args []any) bool {
 }
 
 // walkSize counts the nodes visited when walking v without regard to sharing,
-// saturating above limit. Containers are only memoized once v turns out to be
-// large, to keep the common small case free of allocations.
+// saturating above limit. Nesting beyond maxRecursionDepth, which would overflow
+// the goroutine stack, saturates as well. Containers are only memoized once v
+// turns out to be large, to keep the common small case free of allocations.
 func walkSize(v any, limit int64) int64 {
 	const small = 256
-	if n := (&walkCounter{limit: small}).count(v, 0); n <= small {
+	if n, _ := (&walkCounter{limit: small}).count(v, 0); n <= small {
 		return n
 	}
-	return (&walkCounter{limit: limit, seen: map[walkKey]int64{}}).count(v, 0)
+	n, _ := (&walkCounter{limit: limit, seen: map[walkKey]walkCount{}}).count(v, 0)
+	return n
 }
 
 type walkKey struct {
@@ -71,50 +73,63 @@ type walkKey struct {
 	len int
 }
 
-type walkCounter struct {
-	limit int64
-	seen  map[walkKey]int64
+type walkCount struct {
+	nodes  int64
+	height int
 }
 
-func (c *walkCounter) count(v any, depth int) int64 {
+type walkCounter struct {
+	limit int64
+	seen  map[walkKey]walkCount
+}
+
+func (c *walkCounter) count(v any, depth int) (n int64, height int) {
 	if depth > maxRecursionDepth {
-		return c.limit + 1
+		return c.limit + 1, 0
 	}
 	var key walkKey
 	switch v := v.(type) {
 	case string:
-		return 1 + int64(len(v))/64
+		return 1 + int64(len(v))/64, 0
 	case json.Number:
-		return 1 + int64(len(v))/64
+		return 1 + int64(len(v))/64, 0
 	case *big.Int:
-		return 1 + int64(len(v.Bits()))/8
+		return 1 + int64(len(v.Bits()))/8, 0
 	case []any:
 		key = walkKey{unsafe.Pointer(unsafe.SliceData(v)), len(v)}
 	case map[string]any:
 		key = walkKey{*(*unsafe.Pointer)(unsafe.Pointer(&v)), len(v)}
 	default:
-		return 1
+		return 1, 0
 	}
-	if n, ok := c.seen[key]; ok {
-		return n
+	if s, ok := c.seen[key]; ok {
+		if depth+s.height > maxRecursionDepth {
+			return c.limit + 1, 0
+		}
+		return s.nodes, s.height
 	}
-	n := int64(1)
+	n = 1
+	add := func(x any) bool {
+		m, h := c.count(x, depth+1)
+		n, height = n+m, max(height, h+1)
+		return n <= c.limit
+	}
 	switch v := v.(type) {
 	case []any:
 		for _, x := range v {
-			if n += c.count(x, depth+1); n > c.limit {
+			if !add(x) {
 				break
 			}
 		}
 	case map[string]any:
 		for k, x := range v {
-			if n += int64(len(k))/64 + c.count(x, depth+1); n > c.limit {
+			if n += int64(len(k)) / 64; !add(x) {
 				break
 			}
 		}
 	}
 	if c.seen != nil {
-		c.seen[key] = n
+		c.seen[key] = walkCount{n, height}
 	}
-	return n
+	return n, height
 }

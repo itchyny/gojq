@@ -3,20 +3,21 @@ package gojq
 import "context"
 
 type env struct {
-	pc            int
-	stack         *stack[any]
-	paths         *stack[pathValue]
-	scopes        *stack[scope]
-	values        []any
-	codes         []*code
-	codeinfos     []codeinfo
-	forks         []fork
-	backtrack     bool
-	offset        int
-	expdepth      int
-	label         int
-	args          [32]any // len(env.args) > maxarity
-	ctx           context.Context
+	pc        int
+	stack     *stack[any]
+	paths     *stack[pathValue]
+	scopes    *stack[scope]
+	values    []any
+	codes     []*code
+	codeinfos []codeinfo
+	forks     []fork
+	backtrack bool
+	offset    int
+	expdepth  int
+	label     int
+	args      [32]any // len(env.args) > maxarity
+	ctx       context.Context
+
 	alloc         int64
 	maxStackDepth int
 	tailDepth     int
@@ -24,10 +25,11 @@ type env struct {
 
 func newEnv(ctx context.Context) *env {
 	return &env{
-		stack:         newStack[any](),
-		paths:         newStack[pathValue](),
-		scopes:        newStack[scope](),
-		ctx:           ctx,
+		stack:  newStack[any](),
+		paths:  newStack[pathValue](),
+		scopes: newStack[scope](),
+		ctx:    ctx,
+
 		maxStackDepth: configuredStackDepth(),
 	}
 }

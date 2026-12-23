@@ -22,16 +22,8 @@ import (
 // and does not escape '<', '>', '&', '\u2028', and '\u2029'. These behaviors
 // are based on the marshaler of jq command, and different from json.Marshal in
 // the Go standard library. Note that the result is not safe to embed in HTML.
-func Marshal(v any) (bs []byte, err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			if _, ok := r.(*allocLimitError); ok {
-				bs, err = nil, &allocLimitError{}
-				return
-			}
-			panic(r)
-		}
-	}()
+func Marshal(v any) (_ []byte, err error) {
+	defer recoverLimit(&err)
 	var b bytes.Buffer
 	(&encoder{w: &b}).encode(v)
 	return b.Bytes(), nil
@@ -48,32 +40,20 @@ func jsonMarshal(v any) string {
 // String() methods cannot return an error, so a big value would otherwise crash
 // formatting. jsonMarshal itself must keep panicking, since marshalBounded relies
 // on that to report the limit as an error.
-func jsonMarshalTruncated(v any) (s string) {
+func jsonMarshalTruncated(v any) string {
 	var sb strings.Builder
-	defer func() {
-		if r := recover(); r != nil {
-			if _, ok := r.(*allocLimitError); !ok {
-				panic(r)
-			}
-			s = sb.String()
-		}
+	func() {
+		var err error // dropped, the prefix is kept
+		defer recoverLimit(&err)
+		(&encoder{w: &sb}).encode(v)
 	}()
-	(&encoder{w: &sb}).encode(v)
 	return sb.String()
 }
 
 // marshalBounded is jsonMarshal, but returns an allocLimitError instead of
 // building an encoding larger than MaxAlloc (see encode).
-func marshalBounded(v any) (s string, err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			if _, ok := r.(*allocLimitError); ok {
-				err = &allocLimitError{}
-				return
-			}
-			panic(r)
-		}
-	}()
+func marshalBounded(v any) (_ string, err error) {
+	defer recoverLimit(&err)
 	return jsonMarshal(v), nil
 }
 
@@ -226,7 +206,7 @@ func (e *encoder) encodeArray(vs []any) {
 	// deep-narrow value ( each level adds one byte on the way down ), so a deeply
 	// nested value overflowed the goroutine stack ( a fatal, unrecoverable crash ).
 	// A value this deep is already larger than the limit ( >= 16 bytes per level ).
-	if e.depth++; MaxAlloc > 0 && (int64(e.depth)*16 > MaxAlloc || e.depth > maxRecursionDepth) {
+	if e.depth++; depthTooLarge(e.depth) {
 		panic(&allocLimitError{})
 	}
 	defer func() { e.depth-- }()
@@ -241,7 +221,7 @@ func (e *encoder) encodeArray(vs []any) {
 }
 
 func (e *encoder) encodeObject(vs map[string]any) {
-	if e.depth++; MaxAlloc > 0 && (int64(e.depth)*16 > MaxAlloc || e.depth > maxRecursionDepth) {
+	if e.depth++; depthTooLarge(e.depth) {
 		panic(&allocLimitError{})
 	}
 	defer func() { e.depth-- }()

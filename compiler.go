@@ -76,16 +76,7 @@ type funcinfo struct {
 
 // Compile compiles a query.
 func Compile(q *Query, options ...CompilerOption) (_ *Code, err error) {
-	defer func() {
-		// A number literal may exceed the limit on conversion.
-		if r := recover(); r != nil {
-			e, ok := r.(*allocLimitError)
-			if !ok {
-				panic(r)
-			}
-			err = e
-		}
-	}()
+	defer recoverLimit(&err) // a number literal may exceed the limit
 	c := &compiler{}
 	for _, opt := range options {
 		opt(c)

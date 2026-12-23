@@ -552,16 +552,6 @@ func funcReverse(v any) any {
 }
 
 func funcContains(v, x any) any {
-	return containsDepth(v, x, 0)
-}
-
-// containsDepth is funcContains with a recursion-depth bound; contains/inside
-// recurse on nested arrays and objects, so a deeply nested value would overflow
-// the goroutine stack. Past the depth a value already exceeds the limit.
-func containsDepth(v, x any, depth int) any {
-	if MaxAlloc > 0 && (int64(depth)*16 > MaxAlloc || depth > maxRecursionDepth) {
-		panic(&allocLimitError{})
-	}
 	return binopTypeSwitch(v, x,
 		func(l, r int) any { return l == r },
 		func(l, r float64) any { return l == r && Compare(v, x) == 0 },
@@ -571,7 +561,7 @@ func containsDepth(v, x any, depth int) any {
 		R:
 			for _, r := range r {
 				for _, l := range l {
-					if containsDepth(l, r, depth+1) == true {
+					if funcContains(l, r) == true {
 						continue R
 					}
 				}
@@ -584,7 +574,7 @@ func containsDepth(v, x any, depth int) any {
 				return false
 			}
 			for k, r := range r {
-				if l, ok := l[k]; !ok || containsDepth(l, r, depth+1) != true {
+				if l, ok := l[k]; !ok || funcContains(l, r) != true {
 					return false
 				}
 			}
@@ -629,9 +619,6 @@ func indices(vs, xs []any) any {
 	for i := range len(vs) - len(xs) + 1 {
 		if matchAt(vs, xs, i) {
 			rs = append(rs, i)
-			if arrayTooLarge(len(rs)) {
-				return &allocLimitError{}
-			}
 		}
 	}
 	return rs
@@ -843,7 +830,7 @@ func funcImplode(v any) any {
 	// backing buffers, and each rune can occupy four output bytes. Cap that whole
 	// decode/encode working set before starting it; the returned string is still
 	// charged normally by the opcode meter.
-	if implodeWorkingSetTooLarge(len(vs)) {
+	if arrayAppendTooLarge(len(vs)) {
 		return &allocLimitError{}
 	}
 	var sb strings.Builder
@@ -1338,16 +1325,7 @@ func clampIndex(i, minimum, maximum int) int {
 	}
 }
 
-func funcFlatten(v any, args []any) (r any) {
-	defer func() {
-		if e := recover(); e != nil {
-			if _, ok := e.(*allocLimitError); ok {
-				r = &allocLimitError{}
-				return
-			}
-			panic(e)
-		}
-	}()
+func funcFlatten(v any, args []any) any {
 	vs, err := values(v)
 	if err != nil {
 		if err == errNotIterable {
@@ -1368,23 +1346,15 @@ func funcFlatten(v any, args []any) (r any) {
 			return &flattenDepthError{depth}
 		}
 	}
-	return flatten([]any{}, vs, depth, 0)
+	return flatten([]any{}, vs, depth)
 }
 
-func flatten(xs, vs []any, depth float64, rec int) []any {
-	// bound the Go recursion depth so a deeply nested array cannot overflow the
-	// goroutine stack; a value this deep already exceeds the limit.
-	if MaxAlloc > 0 && (int64(rec)*16 > MaxAlloc || rec > maxRecursionDepth) {
-		panic(&allocLimitError{})
-	}
+func flatten(xs, vs []any, depth float64) []any {
 	for _, v := range vs {
 		if vs, ok := v.([]any); ok && depth != 0 {
-			xs = flatten(xs, vs, depth-1, rec+1)
+			xs = flatten(xs, vs, depth-1)
 		} else {
 			xs = append(xs, v)
-			if arrayTooLarge(len(xs)) {
-				panic(&allocLimitError{})
-			}
 		}
 	}
 	return xs
@@ -1846,7 +1816,7 @@ func update(v any, path []any, n any, a allocator, size *int64) (any, error) {
 	// path from input, which is not metered, would overflow the goroutine stack on
 	// the way DOWN before any charge fires. The path length is the recursion depth ,
 	// and a path this long builds a structure past the limit ( >= 16 bytes/level ).
-	if MaxAlloc > 0 && (int64(len(path))*16 > MaxAlloc || len(path) > maxRecursionDepth) {
+	if depthTooLarge(len(path)) {
 		return nil, &allocLimitError{}
 	}
 	if len(path) == 0 {
@@ -2069,7 +2039,7 @@ func deleteEmpty(v any, a allocator) any {
 // sibling would overflow the goroutine stack. Past the depth the value already
 // exceeds the limit ; the interpreter's Next recovers the panic.
 func deleteEmptyDepth(v any, a allocator, depth int) any {
-	if MaxAlloc > 0 && (int64(depth)*16 > MaxAlloc || depth > maxRecursionDepth) {
+	if depthTooLarge(depth) {
 		panic(&allocLimitError{})
 	}
 	switch v := v.(type) {

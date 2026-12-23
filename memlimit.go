@@ -67,18 +67,14 @@ func (env *env) chargeFreshResult(result, input any, args []any) bool {
 	if MaxAlloc <= 0 {
 		return false
 	}
-	switch result.(type) {
-	case []any, map[string]any:
-		// Compound results need the ownership walk below.
-	default:
-		// Scalars cost zero; strings, numbers, and big integers are shallow
-		// leaves. Keep this common path allocation-free.
+	addr, ok := containerAddr(result)
+	if !ok {
 		return env.charge(result)
 	}
 	// An allocator-backed update can return the same container it received and
 	// mutate below that root. Avoid an O(size(input)) seed on every such update,
 	// but retain the old shallow charge rather than treating the alias as free.
-	if addr, _ := containerAddr(result); addr != 0 {
+	if addr != 0 {
 		if inputAddr, _ := containerAddr(input); addr == inputAddr {
 			return env.charge(result)
 		}
@@ -97,35 +93,24 @@ func (env *env) chargeFreshResult(result, input any, args []any) bool {
 	for len(stack) > 0 {
 		x := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
+		if addr, ok := containerAddr(x); ok {
+			if _, ok := seen[addr]; ok {
+				continue
+			}
+			seen[addr] = struct{}{}
+		}
+		if env.charge(x) {
+			return true
+		}
 		switch x := x.(type) {
 		case []any:
-			addr := reflect.ValueOf(x).Pointer()
-			if _, ok := seen[addr]; ok {
-				continue
-			}
-			seen[addr] = struct{}{}
-			if env.chargeBytes(allocSize(x)) {
-				return true
-			}
 			stack = append(stack, x...)
 		case map[string]any:
-			addr := reflect.ValueOf(x).Pointer()
-			if _, ok := seen[addr]; ok {
-				continue
-			}
-			seen[addr] = struct{}{}
-			if env.chargeBytes(allocSize(x)) {
-				return true
-			}
 			for key, value := range x {
 				if env.chargeBytes(int64(len(key)) + 16) {
 					return true
 				}
 				stack = append(stack, value)
-			}
-		default:
-			if env.charge(x) {
-				return true
 			}
 		}
 	}
@@ -151,20 +136,16 @@ func markContainers(v any, seen map[uintptr]struct{}) {
 	for len(stack) > 0 {
 		x := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
+		if addr, ok := containerAddr(x); ok {
+			if _, ok := seen[addr]; ok {
+				continue
+			}
+			seen[addr] = struct{}{}
+		}
 		switch x := x.(type) {
 		case []any:
-			addr := reflect.ValueOf(x).Pointer()
-			if _, ok := seen[addr]; ok {
-				continue
-			}
-			seen[addr] = struct{}{}
 			stack = append(stack, x...)
 		case map[string]any:
-			addr := reflect.ValueOf(x).Pointer()
-			if _, ok := seen[addr]; ok {
-				continue
-			}
-			seen[addr] = struct{}{}
 			for _, value := range x {
 				stack = append(stack, value)
 			}
@@ -204,12 +185,22 @@ func arrayAppendTooLarge(n int) bool {
 	return MaxAlloc > 0 && int64(n) > MaxAlloc/36
 }
 
-// implodeWorkingSetTooLarge bounds the live input array plus the old and new
-// UTF-8 builder buffers that can coexist while encoding up to four bytes per
-// rune. The same conservative 36-byte factor also includes slice/buffer growth
-// slack that is not visible in the retained result size.
-func implodeWorkingSetTooLarge(n int) bool {
-	return MaxAlloc > 0 && int64(n) > MaxAlloc/36
+// depthTooLarge reports whether a Go recursion of this depth must stop. A value
+// nested this deep is larger than MaxAlloc already (at least 16 bytes per level).
+func depthTooLarge(depth int) bool {
+	return MaxAlloc > 0 && (int64(depth)*16 > MaxAlloc || depth > maxRecursionDepth)
+}
+
+// recoverLimit stores the panic of an exceeded limit in err. It must be deferred
+// directly; other panics are passed on.
+func recoverLimit(err *error) {
+	if r := recover(); r != nil {
+		e, ok := r.(*allocLimitError)
+		if !ok {
+			panic(r)
+		}
+		*err = e
+	}
 }
 
 // overStackLimit reports whether the interpreter's own live stacks exceed

@@ -21,7 +21,6 @@ func TestMaxAllocBoundsSharedReferences(t *testing.T) {
 	nested := strings.Repeat("{a:.,b:.}|", 60)
 	arrays := strings.Repeat("[.,.]|", 60)
 	empties := "[]|" + arrays
-	longKey := "({(\"x\"*1000000):1} | " + strings.Repeat("[.,.]|", 16) + ".)"
 	numbers := "[range(200000)] as $x | "
 
 	for _, src := range []string{
@@ -63,7 +62,6 @@ func TestMaxAllocBoundsSharedReferences(t *testing.T) {
 		nested + "[.] | path(getpath([[{a:.[0].a,b:.[0].b}]]))",
 		nested + "[.] | getpath([[{a:.[0].a,b:.[0].b}]]) |= 1",
 		numbers + "$x | getpath([[range(100000)|0]])",
-		longKey + " == " + longKey,
 		numbers + "$x | contains([range(200000)|.+0.5])",
 		numbers + "$x - [range(200000)|.+0.5]",
 		numbers + "$x | indices([range(100000)|0])",
@@ -156,4 +154,39 @@ func TestMaxAllocDoesNotPanic(t *testing.T) {
 		}
 	}()
 	Compare(x, y)
+}
+
+func TestWalkSizeCountsLongLeaves(t *testing.T) {
+	s := strings.Repeat("9", 64000)
+	bi, _ := new(big.Int).SetString(s, 10)
+	for _, v := range []any{s, json.Number(s), bi, map[string]any{s: 1}} {
+		if n := walkSize(v, 1<<20); n < 400 {
+			t.Errorf("%T: got %d", v, n)
+		}
+	}
+}
+
+// Depth hidden behind shared references must not overflow the goroutine stack.
+func TestWalkSizeBoundsSharedDepth(t *testing.T) {
+	defer func(n int64) { MaxAlloc = n }(MaxAlloc)
+	MaxAlloc = 1 << 32
+
+	var chain any = 0
+	var parts []any
+	for range 8 {
+		for range maxRecursionDepth - 10 {
+			chain = []any{chain}
+		}
+		parts = append(parts, chain)
+	}
+	for _, src := range []string{". == [.[]]", "sort", "contains([.[]])", "flatten", "delpaths([.])", "getpath([[.[]]])"} {
+		q, err := Parse(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, _ := q.Run(parts).Next()
+		if _, ok := v.(error); !ok {
+			t.Errorf("%s: expected an error, got %T", src, v)
+		}
+	}
 }

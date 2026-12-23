@@ -234,28 +234,12 @@ loop:
 					break loop
 				}
 				env.push(w)
-				exceeded := false
-				if MaxAlloc > 0 {
-					switch w.(type) {
-					case nil, bool, int, float64:
-						// The scalar hot path allocates nothing. Keep only the
-						// monotonic-budget check needed after a caught limit error.
-						exceeded = env.alloc > MaxAlloc
-					default:
-						n := allocSize(w)
-						exceeded = env.alloc > MaxAlloc
-						if n > 0 {
-							name, _ := v[2].(string)
-							if name != "input" && name != "inputs" {
-								switch w.(type) {
-								case []any, map[string]any:
-									exceeded = env.chargeFreshResult(w, x, args)
-								default:
-									exceeded = env.chargeBytes(n)
-								}
-							}
-						}
-					}
+				var exceeded bool
+				switch v[2].(string) {
+				case "input", "inputs": // not allocated by the query
+					exceeded = env.chargeBytes(0)
+				default:
+					exceeded = env.chargeFreshResult(w, x, args)
 				}
 				if exceeded {
 					err = &allocLimitError{}
@@ -385,12 +369,6 @@ loop:
 				if len(v) == 0 {
 					break loop
 				}
-				// .[] materializes a []pathValue of every element ( 32 bytes each )
-				// to drive the iteration. A per-array pre-check bounded one array
-				// but never charged it, so nested iteration of the same large array
-				// ( $a[] as $x | $a[] as $y | ... ) stacked these uncharged and
-				// reached hundreds of MB. Charge it to the run meter so nested and
-				// looped iterations accumulate and trip.
 				if env.chargeBytes(int64(len(v)) * 32) {
 					err = &allocLimitError{}
 					break loop
@@ -413,25 +391,7 @@ loop:
 						err = e
 						break loop
 					}
-					exceeded := false
-					if MaxAlloc > 0 {
-						switch w.(type) {
-						case nil, bool, int, float64:
-							exceeded = env.alloc > MaxAlloc
-						default:
-							n := allocSize(w)
-							exceeded = env.alloc > MaxAlloc
-							if n > 0 {
-								switch w.(type) {
-								case []any, map[string]any:
-									exceeded = env.chargeFreshResult(w, nil, nil)
-								default:
-									exceeded = env.chargeBytes(n)
-								}
-							}
-						}
-					}
-					if exceeded {
+					if env.chargeFreshResult(w, nil, nil) {
 						err = &allocLimitError{}
 						break loop
 					}
