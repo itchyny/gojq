@@ -1631,17 +1631,19 @@ func delpaths(v, p any, a allocator) any {
 	// in each loop because array indices should not change. For example,
 	//   jq -n "[0, 1, 2, 3] | delpaths([[1], [2]])" #=> [0, 3].
 	var empty struct{}
-	var err error
 	u := v
 	for _, q := range paths {
 		path, ok := q.([]any)
 		if !ok {
 			return &func1WrapError{"delpaths", v, p, &expectedArrayError{q}}
 		}
-		u, err = update(u, path, empty, a)
+		w, err := update(u, path, empty, a)
 		if err != nil {
+			// The error refers to the values filled by the preceding paths.
+			deleteEmpty(u, a)
 			return &func1WrapError{"delpaths", v, p, err}
 		}
+		u = w
 	}
 	return deleteEmpty(u, a)
 }
