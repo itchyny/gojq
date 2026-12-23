@@ -19,10 +19,47 @@ func (iter *freshNestedIter) Next() (any, bool) {
 	return []any{make([]any, 2000)}, true
 }
 
+// setMaxAlloc sets the limit for the duration of the test.
+func setMaxAlloc(t *testing.T, n int64) {
+	t.Helper()
+	old := MaxAlloc
+	t.Cleanup(func() { MaxAlloc = old })
+	MaxAlloc = n
+}
+
+func mustCompile(t *testing.T, src string, options ...CompilerOption) *Code {
+	t.Helper()
+	query, err := Parse(src)
+	if err != nil {
+		t.Fatalf("Parse(%q): %s", src, err)
+	}
+	code, err := Compile(query, options...)
+	if err != nil {
+		t.Fatalf("Compile(%q): %s", src, err)
+	}
+	return code
+}
+
+// wantLimit checks that the first result of src is the limit error.
+func wantLimit(t *testing.T, src string, in any) {
+	t.Helper()
+	v, _ := mustCompile(t, src).Run(in).Next()
+	if _, ok := v.(*allocLimitError); !ok {
+		t.Errorf("%.80q: expected an allocation error, got %T", src, v)
+	}
+}
+
+// wantValue checks that the first result of src is printed as want.
+func wantValue(t *testing.T, src string, in any, want string) {
+	t.Helper()
+	if v, ok := mustCompile(t, src).Run(in).Next(); !ok || fmt.Sprint(v) != want {
+		t.Errorf("%.80q: got %v, want %s", src, v, want)
+	}
+}
+
 // with MaxAlloc set, a memory bomb must error instead of allocating unboundedly.
 func TestMaxAllocStopsBombs(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20 // 4 MiB
+	setMaxAlloc(t, 4<<20) // 4 MiB
 
 	for _, src := range []string{
 		`"x" * 2000000000`,                      // string repeat
@@ -31,14 +68,7 @@ func TestMaxAllocStopsBombs(t *testing.T) {
 		`null | setpath([50000000]; 1)`,         // huge sparse array
 		`reduce range(60) as $i ("xx"; . + .)`,  // growing reduce
 	} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", src, err)
-		}
+		code := mustCompile(t, src)
 		iter, gotErr := code.Run(nil), false
 		for i := 0; i < 1000000; i++ {
 			v, ok := iter.Next()
@@ -58,18 +88,10 @@ func TestMaxAllocStopsBombs(t *testing.T) {
 
 // with MaxAlloc set, ordinary expressions must still succeed.
 func TestMaxAllocAllowsNormal(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	for _, src := range []string{`"ab" * 3`, `[range(100)] | add`, `{a: 1, b: 2}`, `. + 1`} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", src, err)
-		}
+		code := mustCompile(t, src)
 		v, ok := code.Run(3).Next()
 		if !ok {
 			t.Errorf("%q: no result", src)
@@ -82,8 +104,7 @@ func TestMaxAllocAllowsNormal(t *testing.T) {
 // each of these builtins used to build an input-proportional value in one make()
 // before the value meter could charge it. with MaxAlloc set they must now error.
 func TestMaxAllocStopsSingleShotBuiltins(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 1 << 20 // 1 MiB
+	setMaxAlloc(t, 1<<20) // 1 MiB
 
 	bigStr := strings.Repeat("a", 1<<20)
 	bigArr := make([]any, 1<<20)
@@ -101,14 +122,7 @@ func TestMaxAllocStopsSingleShotBuiltins(t *testing.T) {
 		{`sort`, bigArr},      // sortItems make
 		{`unique`, bigArr},    // via sort
 	} {
-		query, err := Parse(c.src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", c.src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", c.src, err)
-		}
+		code := mustCompile(t, c.src)
 		v, ok := code.Run(c.in).Next()
 		if !ok {
 			t.Errorf("%q: expected an error, got no result", c.src)
@@ -123,8 +137,7 @@ func TestMaxAllocStopsSingleShotBuiltins(t *testing.T) {
 // to the builtin-name switch. A shallow-only meter sees just the one-element
 // outer array below and misses the fresh 2,000-slot child on every call.
 func TestMaxAllocMetersEveryNativeReturn(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 1 << 20 // 1 MiB
+	setMaxAlloc(t, 1<<20) // 1 MiB
 
 	query, err := Parse(`[range(1000) | fresh_nested] | length`)
 	if err != nil {
@@ -167,18 +180,10 @@ func TestMaxAllocMetersEveryNativeReturn(t *testing.T) {
 // to Run, and must not consume the query's allocation budget merely by crossing
 // the native-call return boundary.
 func TestMaxAllocLeavesPulledInputFree(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 1 << 20 // 1 MiB
+	setMaxAlloc(t, 1<<20) // 1 MiB
 
 	pulled := make([]any, 100000) // larger than MaxAlloc by allocSize
-	query, err := Parse(`input`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	code, err := Compile(query, WithInputIter(NewIter(pulled)))
-	if err != nil {
-		t.Fatal(err)
-	}
+	code := mustCompile(t, `input`, WithInputIter(NewIter(pulled)))
 	v, ok := code.Run(nil).Next()
 	if !ok {
 		t.Fatal("expected the pulled input")
@@ -196,8 +201,7 @@ func TestMaxAllocLeavesPulledInputFree(t *testing.T) {
 // charges it. and a big.Int can grow past the value meter because its size is
 // not the size of the interface that holds it. both must error under MaxAlloc.
 func TestMaxAllocStopsRecursionAndBigint(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	squareChain := "."
 	for i := 0; i < 30; i++ {
@@ -210,14 +214,7 @@ func TestMaxAllocStopsRecursionAndBigint(t *testing.T) {
 		{`def f: [f]; f`, nil}, // infinite nesting recursion
 		{squareChain, 3},       // big.Int doubling by repeated squaring
 	} {
-		query, err := Parse(c.src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", c.src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", c.src, err)
-		}
+		code := mustCompile(t, c.src)
 		v, ok := code.Run(c.in).Next()
 		if !ok {
 			t.Errorf("%q: expected an error, got no result", c.src)
@@ -238,22 +235,14 @@ func TestMaxAllocStopsRecursionAndBigint(t *testing.T) {
 // contents suggest. before charging the slot, such an array grew far past the
 // limit (and `add` then churned 150+ MB the meter never saw). it must now error.
 func TestMaxAllocCountsArraySlots(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	for _, src := range []string{
 		`[range(1000000) | tostring]`,       // a million tiny strings
 		`[range(1000000) | tostring] | add`, // ... then concatenated
 		`[range(1000000)]`,                  // a million boxed numbers
 	} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", src, err)
-		}
+		code := mustCompile(t, src)
 		v, ok := code.Run(nil).Next()
 		if !ok {
 			t.Errorf("%q: expected an error, got no result", src)
@@ -267,33 +256,17 @@ func TestMaxAllocCountsArraySlots(t *testing.T) {
 // of a million ones would materialize ~16 MB before the value meter saw it.
 // the charging streaming decoder must stop it during the parse.
 func TestMaxAllocStopsFromJSON(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	src := "[" + strings.Repeat("1,", 999999) + "1]"
-	query, err := Parse(`fromjson`)
-	if err != nil {
-		t.Fatalf("Parse: %s", err)
-	}
-	code, err := Compile(query)
-	if err != nil {
-		t.Fatalf("Compile: %s", err)
-	}
-	v, ok := code.Run(src).Next()
-	if !ok {
-		t.Fatal("expected an error, got no result")
-	}
-	if _, isAlloc := v.(*allocLimitError); !isAlloc {
-		t.Errorf("expected *allocLimitError, got %v", v)
-	}
+	wantLimit(t, `fromjson`, src)
 }
 
 // a recursive function that binds many variables or takes many arguments grows
 // the interpreter's value-slot slice (env.values) far faster than its scope
 // stack, so the slot slice must be part of the live stack limit too.
 func TestMaxAllocStopsValueSlotGrowth(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	var binds strings.Builder
 	for i := 0; i < 40; i++ {
@@ -303,14 +276,7 @@ func TestMaxAllocStopsValueSlotGrowth(t *testing.T) {
 		"def f: " + binds.String() + "[f]; f",                                    // many bindings per level
 		"def f($a;$b;$c;$d;$e;$f;$g;$h): f(.;.;.;.;.;.;.;.); f(.;.;.;.;.;.;.;.)", // many args
 	} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("Parse: %s", err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile: %s", err)
-		}
+		code := mustCompile(t, src)
 		v, ok := code.Run("x").Next()
 		if !ok {
 			t.Errorf("expected an error, got no result")
@@ -328,8 +294,7 @@ func TestMaxAllocStopsValueSlotGrowth(t *testing.T) {
 // them once grew the cache to 70-95 MB (and it persisted after the run). the
 // cache must stop retaining once it reaches MaxAlloc, while patterns still work.
 func TestRegexpCacheBounded(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 1 << 20 // 1 MiB
+	setMaxAlloc(t, 1<<20) // 1 MiB
 
 	var cache reCache
 	for i := 0; i < 50000; i++ {
@@ -352,29 +317,13 @@ func TestRegexpCacheBounded(t *testing.T) {
 // match on a moderate string materialized tens of MB under the limit. it must
 // now error, while a small match still returns correct results.
 func TestMaxAllocBoundsGlobalMatch(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	big := strings.Repeat("ab", 500000)
-	query, err := Parse(`[match("(a)(b)"; "g")] | length`)
-	if err != nil {
-		t.Fatalf("Parse: %s", err)
-	}
-	code, err := Compile(query)
-	if err != nil {
-		t.Fatalf("Compile: %s", err)
-	}
-	v, ok := code.Run(big).Next()
-	if !ok {
-		t.Fatal("expected an error, got no result")
-	}
-	if _, isAlloc := v.(*allocLimitError); !isAlloc {
-		t.Errorf("expected *allocLimitError for a huge global match, got %v", v)
-	}
+	wantLimit(t, `[match("(a)(b)"; "g")] | length`, big)
 
 	// a small match must still return its results under the same limit.
-	query2, _ := Parse(`[match("a"; "g") | .offset]`)
-	code2, _ := Compile(query2)
+	code2 := mustCompile(t, `[match("a"; "g") | .offset]`)
 	v2, ok := code2.Run("banana").Next()
 	if !ok {
 		t.Fatal("no result for small match")
@@ -389,17 +338,9 @@ func TestMaxAllocBoundsGlobalMatch(t *testing.T) {
 // would otherwise trip the limit though it holds almost nothing live. it must
 // complete with the right value, while collecting the same range still errors.
 func TestMaxAllocAllowsStreaming(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
-	query, err := Parse(`reduce range(2000000) as $x (0; . + 1)`)
-	if err != nil {
-		t.Fatalf("Parse: %s", err)
-	}
-	code, err := Compile(query)
-	if err != nil {
-		t.Fatalf("Compile: %s", err)
-	}
+	code := mustCompile(t, `reduce range(2000000) as $x (0; . + 1)`)
 	v, ok := code.Run(nil).Next()
 	if !ok {
 		t.Fatal("counting reduce: no result")
@@ -412,8 +353,7 @@ func TestMaxAllocAllowsStreaming(t *testing.T) {
 	}
 
 	// collecting the same range into an array retains it, so it must still error.
-	q2, _ := Parse(`[range(2000000)] | length`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `[range(2000000)] | length`)
 	v2, _ := c2.Run(nil).Next()
 	if _, isAlloc := v2.(*allocLimitError); !isAlloc {
 		t.Errorf("collecting 2M elements should error, got %v", v2)
@@ -425,8 +365,7 @@ func TestMaxAllocAllowsStreaming(t *testing.T) {
 // of a few huge numbers slips through the parse bound (each number charged as a
 // 16-byte scalar) and downstream ops run on tens of MB of unmetered data.
 func TestMaxAllocSizesJSONNumbers(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	var b strings.Builder
 	b.WriteString("[")
@@ -438,25 +377,10 @@ func TestMaxAllocSizesJSONNumbers(t *testing.T) {
 	}
 	b.WriteString("]")
 
-	query, err := Parse(`fromjson | add | tostring`)
-	if err != nil {
-		t.Fatalf("Parse: %s", err)
-	}
-	code, err := Compile(query)
-	if err != nil {
-		t.Fatalf("Compile: %s", err)
-	}
-	v, ok := code.Run(b.String()).Next()
-	if !ok {
-		t.Fatal("expected an error, got no result")
-	}
-	if _, isAlloc := v.(*allocLimitError); !isAlloc {
-		t.Errorf("fromjson of ~15 MB of numbers should error, got %v", v)
-	}
+	wantLimit(t, `fromjson | add | tostring`, b.String())
 
 	// a small number document still decodes and sums correctly.
-	q2, _ := Parse(`fromjson | add`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `fromjson | add`)
 	if v2, ok := c2.Run("[1,2,3,4]").Next(); !ok || fmt.Sprint(v2) != "10" {
 		t.Errorf("small fromjson: expected 10, got %v", v2)
 	}
@@ -467,39 +391,20 @@ func TestMaxAllocSizesJSONNumbers(t *testing.T) {
 // number. indices on an array builds its result via an internal append. both must
 // be bounded, while small inputs still work.
 func TestMaxAllocBoundsIndex(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	bigStr := "\xff" + strings.Repeat("hello world ", 400000) // ~4.8 MB -> ~76 MB of runes
 	for _, src := range []string{`index("world")`, `indices("o")`, `rindex("d")`} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", src, err)
-		}
-		v, ok := code.Run(bigStr).Next()
-		if !ok {
-			t.Errorf("%q: no result", src)
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%q on a big string: expected an allocation error, got %v", src, v)
-		}
+		wantLimit(t, src, bigStr)
 	}
 
 	all := make([]any, 1000000)
 	for i := range all {
 		all[i] = float64(5)
 	}
-	query, _ := Parse(`indices(5)`)
-	code, _ := Compile(query)
-	if v, _ := code.Run(all).Next(); func() bool { _, ok := v.(*allocLimitError); return !ok }() {
-		t.Errorf("indices on an all-matches array: expected an allocation error, got a value")
-	}
+	wantLimit(t, `indices(5)`, all)
 
-	q2, _ := Parse(`index("world")`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `index("world")`)
 	if v2, ok := c2.Run("hello world").Next(); !ok || fmt.Sprint(v2) != "6" {
 		t.Errorf("small index: expected 6, got %v", v2)
 	}
@@ -510,33 +415,18 @@ func TestMaxAllocBoundsIndex(t *testing.T) {
 // build the whole string before the meter, which only sees the result, can
 // charge it, so a tiny expression produced gigabytes. the encoder must bound it.
 func TestMaxAllocBoundsEncoding(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	for _, src := range []string{
 		`reduce range(30) as $i (0; [., .]) | tojson`, // O(30) DAG, 2^30 expansion
 		`reduce range(30) as $i (0; [., .]) | tostring`,
 		`reduce range(25) as $i ({}; {a: ., b: .}) | tojson`,
 	} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", src, err)
-		}
-		v, ok := code.Run(nil).Next()
-		if !ok {
-			t.Errorf("%q: expected an error, got no result", src)
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%q: expected an allocation error, got a value", src)
-		}
+		wantLimit(t, src, nil)
 	}
 
 	// ordinary encoding still works.
-	q2, _ := Parse(`tojson`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `tojson`)
 	if v2, ok := c2.Run([]any{1.0, "x", nil}).Next(); !ok || fmt.Sprint(v2) != `[1,"x",null]` {
 		t.Errorf(`tojson: expected [1,"x",null], got %v`, v2)
 	}
@@ -550,31 +440,16 @@ func TestMaxAllocBoundsEncoding(t *testing.T) {
 // doubling) before the value meter, seeing only the finished string, could
 // charge it. The guard inside encodeString stops the escape past MaxAlloc.
 func TestMaxAllocBoundsStringEscaping(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	// 2 MB of control bytes: the input is under the limit, its escaping is not.
 	ctrl := strings.Repeat(string(rune(1)), 2<<20)
 	for _, src := range []string{`tojson`, `@json`} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", src, err)
-		}
-		v, ok := code.Run(ctrl).Next()
-		if !ok {
-			t.Errorf("%q: expected an error, got no result", src)
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%q: expected an allocation error, got %v", src, v)
-		}
+		wantLimit(t, src, ctrl)
 	}
 
 	// a clean string under the limit still encodes: no escapes, guard never trips.
-	q2, _ := Parse(`tojson`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `tojson`)
 	if v2, ok := c2.Run(strings.Repeat("x", 1<<20)).Next(); !ok {
 		t.Errorf("clean string: expected a result, got none")
 	} else if _, isAlloc := v2.(*allocLimitError); isAlloc {
@@ -586,8 +461,7 @@ func TestMaxAllocBoundsStringEscaping(t *testing.T) {
 // append for arrays, a merge for maps) and is charged only at the end, so on a
 // large input it built 1+ GB before the meter fired. bound the accumulation.
 func TestMaxAllocBoundsAdd(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	bigStr := strings.Repeat("a", 200000)
 	sharedStrs := make([]any, 2000)
@@ -603,11 +477,7 @@ func TestMaxAllocBoundsAdd(t *testing.T) {
 		sharedArrs[i] = bigArr
 	}
 	for _, in := range []any{sharedStrs, sharedArrs} {
-		query, _ := Parse(`add | length`)
-		code, _ := Compile(query)
-		if v, _ := code.Run(in).Next(); func() bool { _, ok := v.(*allocLimitError); return !ok }() {
-			t.Errorf("add of a large shared-reference input: expected an allocation error, got a value")
-		}
+		wantLimit(t, `add | length`, in)
 	}
 
 	// small add still returns the right values.
@@ -617,15 +487,10 @@ func TestMaxAllocBoundsAdd(t *testing.T) {
 		{`add`, `[1,2,3,4]`, "10"},
 		{`add`, `["a","b","c"]`, "abc"},
 	} {
-		q, _ := Parse(c.src)
-		code, _ := Compile(q)
 		var iv any
-		jq, _ := Parse(c.in)
-		jc, _ := Compile(jq)
+		jc := mustCompile(t, c.in)
 		iv, _ = jc.Run(nil).Next()
-		if v, ok := code.Run(iv).Next(); !ok || fmt.Sprint(v) != c.want {
-			t.Errorf("add %s: expected %s, got %v", c.in, c.want, v)
-		}
+		wantValue(t, c.src, iv, c.want)
 	}
 }
 
@@ -633,8 +498,7 @@ func TestMaxAllocBoundsAdd(t *testing.T) {
 // an array of the input length. all are charged only at the end, so on a large
 // input flatten alone hit 5.8 GB. they must error while small inputs still work.
 func TestMaxAllocBoundsFlattenKeys(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	nested := make([]any, 20)
 	for i := range nested {
@@ -656,26 +520,17 @@ func TestMaxAllocBoundsFlattenKeys(t *testing.T) {
 		{`keys`, bigObj},
 		{`to_entries`, bigObj},
 	} {
-		query, _ := Parse(c.src)
-		code, _ := Compile(query)
-		if v, _ := code.Run(c.in).Next(); func() bool { _, ok := v.(*allocLimitError); return !ok }() {
-			t.Errorf("%q on a large input: expected an allocation error, got a value", c.src)
-		}
+		wantLimit(t, c.src, c.in)
 	}
 
-	q, _ := Parse(`flatten`)
-	code, _ := Compile(q)
-	if v, ok := code.Run([]any{[]any{1.0, 2.0}, []any{3.0}}).Next(); !ok || fmt.Sprint(v) != "[1 2 3]" {
-		t.Errorf("flatten: expected [1 2 3], got %v", v)
-	}
+	wantValue(t, `flatten`, []any{[]any{1.0, 2.0}, []any{3.0}}, "[1 2 3]")
 }
 
 // .[] (opiter) builds a []pathValue of the input length to iterate, unmetered,
 // so `.[] | select(false)` on a big map completed blind at 167 MB. transpose
 // makes input-sized arrays. both must be bounded, iteration still correct.
 func TestMaxAllocBoundsIterTranspose(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	bigMap := map[string]any{}
 	for i := 0; i < 300000; i++ {
@@ -701,35 +556,19 @@ func TestMaxAllocBoundsIterTranspose(t *testing.T) {
 		{`.[] | select(false)`, bigArr},
 		{`transpose`, matrix},
 	} {
-		query, _ := Parse(c.src)
-		code, _ := Compile(query)
-		v, ok := code.Run(c.in).Next()
-		if !ok {
-			t.Errorf("%q on a large input: expected an error, completed with no result", c.src)
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%q on a large input: expected an allocation error, got %v", c.src, v)
-		}
+		wantLimit(t, c.src, c.in)
 	}
 
 	// small iteration and transpose still correct.
-	q, _ := Parse(`[.[]]`)
-	code, _ := Compile(q)
-	if v, ok := code.Run(map[string]any{"b": 2.0, "a": 1.0}).Next(); !ok || fmt.Sprint(v) != "[1 2]" {
-		t.Errorf("[.[]] on object: expected [1 2], got %v", v)
-	}
-	q2, _ := Parse(`transpose`)
-	c2, _ := Compile(q2)
-	if v, ok := c2.Run([]any{[]any{1.0, 2.0}, []any{3.0, 4.0}}).Next(); !ok || fmt.Sprint(v) != "[[1 3] [2 4]]" {
-		t.Errorf("transpose: expected [[1 3] [2 4]], got %v", v)
-	}
+	wantValue(t, `[.[]]`, map[string]any{"b": 2.0, "a": 1.0}, "[1 2]")
+	wantValue(t, `transpose`, []any{[]any{1.0, 2.0}, []any{3.0, 4.0}}, "[[1 3] [2 4]]")
 }
 
 // object/array merge operators (. + . shallow, . * . deep) build the merged
 // result internally before the opcall charges it; on a big input object they hit
 // 160 MB. the flat makes and deepMergeObjects (recursive) must be bounded.
 func TestMaxAllocBoundsMerge(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	big := map[string]any{}
 	for i := 0; i < 1000000; i++ {
@@ -748,11 +587,7 @@ func TestMaxAllocBoundsMerge(t *testing.T) {
 		{`. * {"new": 1}`, big}, // deep merge copies the big object
 		{`. * .`, deep},         // deep merge, deep
 	} {
-		query, _ := Parse(c.src)
-		code, _ := Compile(query)
-		if v, _ := code.Run(c.in).Next(); func() bool { _, ok := v.(*allocLimitError); return !ok }() {
-			t.Errorf("%q on a big object: expected an allocation error, got a value", c.src)
-		}
+		wantLimit(t, c.src, c.in)
 	}
 
 	// small merges still correct.
@@ -760,66 +595,43 @@ func TestMaxAllocBoundsMerge(t *testing.T) {
 		{`. + {"b": 2}`, `{"a": 1}`, "map[a:1 b:2]"},
 		{`. * {"a": {"y": 2}}`, `{"a": {"x": 1}}`, "map[a:map[x:1 y:2]]"},
 	} {
-		q, _ := Parse(c.src)
-		code, _ := Compile(q)
 		var iv any
-		jq, _ := Parse(c.in)
-		jc, _ := Compile(jq)
+		jc := mustCompile(t, c.in)
 		iv, _ = jc.Run(nil).Next()
-		if v, ok := code.Run(iv).Next(); !ok || fmt.Sprint(v) != c.want {
-			t.Errorf("%q: expected %s, got %v", c.src, c.want, v)
-		}
+		wantValue(t, c.src, iv, c.want)
 	}
 }
 
 // array subtraction (. - r) pre-allocates a result with cap len(l); on a big
 // input array that upfront allocation must be bounded.
 func TestMaxAllocBoundsSubtract(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	big := make([]any, 2000000)
 	for i := range big {
 		big[i] = float64(i)
 	}
-	query, _ := Parse(`. - [1]`)
-	code, _ := Compile(query)
-	if v, _ := code.Run(big).Next(); func() bool { _, ok := v.(*allocLimitError); return !ok }() {
-		t.Errorf("array subtract on a big input: expected an allocation error, got a value")
-	}
+	wantLimit(t, `. - [1]`, big)
 
 	// small subtraction still correct.
-	q, _ := Parse(`. - [2, 3]`)
-	c, _ := Compile(q)
-	if v, ok := c.Run([]any{1.0, 2.0, 3.0, 4.0}).Next(); !ok || fmt.Sprint(v) != "[1 4]" {
-		t.Errorf("subtract: expected [1 4], got %v", v)
-	}
+	wantValue(t, `. - [2, 3]`, []any{1.0, 2.0, 3.0, 4.0}, "[1 4]")
 }
 
 // @csv/@tsv/@sh build a []string of the whole row width (formatJoin) before the
 // opcall charges the joined result; on a big row array that make is unbounded.
 func TestMaxAllocBoundsFormatJoin(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	row := make([]any, 2000000)
 	for i := range row {
 		row[i] = float64(i)
 	}
 	for _, src := range []string{`@csv`, `@tsv`, `@sh`} {
-		query, _ := Parse(src)
-		code, _ := Compile(query)
-		if v, _ := code.Run(row).Next(); func() bool { _, ok := v.(*allocLimitError); return !ok }() {
-			t.Errorf("%s on a big row: expected an allocation error, got a value", src)
-		}
+		wantLimit(t, src, row)
 	}
 
 	// small rows still format correctly.
-	q, _ := Parse(`@csv`)
-	code, _ := Compile(q)
-	if v, ok := code.Run([]any{1.0, "a,b", true, nil}).Next(); !ok || fmt.Sprint(v) != `1,"a,b",true,` {
-		t.Errorf("@csv: got %v", v)
-	}
+	wantValue(t, `@csv`, []any{1.0, "a,b", true, nil}, `1,"a,b",true,`)
 }
 
 // @csv / @tsv / @sh escape each string field ( a " becomes "" for csv , a '
@@ -830,8 +642,7 @@ func TestMaxAllocBoundsFormatJoin(t *testing.T) {
 // of MB and scaled linearly with input ( a 40 MB field peaked near 230 MB ), all
 // under a 4 MB limit. boundedReplace escapes in chunks and stops past MaxAlloc.
 func TestMaxAllocBoundsFormatFieldEscaping(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	// a single field whose escaped form is far larger than the field itself.
 	for _, tc := range []struct {
@@ -841,19 +652,12 @@ func TestMaxAllocBoundsFormatFieldEscaping(t *testing.T) {
 		{`@csv`, []any{strings.Repeat(string(rune(34)), 3<<20)}}, // 3 MB of " -> ~6 MB
 		{`@sh`, []any{strings.Repeat("'", 3<<20)}},               // 3 MB of ' -> ~12 MB
 	} {
-		query, _ := Parse(tc.src)
-		code, _ := Compile(query)
-		if v, ok := code.Run(tc.in).Next(); !ok {
-			t.Errorf("%s: expected an error, got no result", tc.src)
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%s on a huge quote-heavy field: expected an allocation error, got %v", tc.src, v)
-		}
+		wantLimit(t, tc.src, tc.in)
 	}
 
 	// a clean field under the limit must still format: escaping does not expand it,
 	// so the chunked check never trips ( no false positive on large clean content ).
-	q, _ := Parse(`@csv`)
-	code, _ := Compile(q)
+	code := mustCompile(t, `@csv`)
 	if v, ok := code.Run([]any{strings.Repeat("x", 2<<20)}).Next(); !ok {
 		t.Errorf("clean field: expected a result, got none")
 	} else if _, isAlloc := v.(*allocLimitError); isAlloc {
@@ -867,8 +671,7 @@ func TestMaxAllocBoundsFormatFieldEscaping(t *testing.T) {
 // ( @html on 40 MB reached ~460 MB ) under a 4 MB limit. @html/@uri now escape in
 // chunks ( boundedReplace ) ; @base64 pre-checks its deterministic encoded length.
 func TestMaxAllocBoundsFormatEscapers(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	for _, tc := range []struct {
 		src string
@@ -878,13 +681,7 @@ func TestMaxAllocBoundsFormatEscapers(t *testing.T) {
 		{`@uri`, strings.Repeat(string(rune(34)), 3<<20)}, // " -> %22 (3x)
 		{`@base64`, strings.Repeat("A", 4<<20)},           // 4/3x, over the limit
 	} {
-		query, _ := Parse(tc.src)
-		code, _ := Compile(query)
-		if v, ok := code.Run(tc.in).Next(); !ok {
-			t.Errorf("%s: expected an error, got no result", tc.src)
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%s on a huge input: expected an allocation error, got %v", tc.src, v)
-		}
+		wantLimit(t, tc.src, tc.in)
 	}
 
 	// benign inputs still produce the exact escaping/encoding.
@@ -893,16 +690,11 @@ func TestMaxAllocBoundsFormatEscapers(t *testing.T) {
 		{`@uri`, "a b/c", "a%20b%2Fc"},
 		{`@base64`, "hello", "aGVsbG8="},
 	} {
-		query, _ := Parse(tc.src)
-		code, _ := Compile(query)
-		if v, ok := code.Run(tc.in).Next(); !ok || fmt.Sprint(v) != tc.want {
-			t.Errorf("%s: got %v, want %s", tc.src, v, tc.want)
-		}
+		wantValue(t, tc.src, tc.in, tc.want)
 	}
 
 	// a clean large field does not expand, so it must still format ( no false positive ).
-	q, _ := Parse(`@html`)
-	code, _ := Compile(q)
+	code := mustCompile(t, `@html`)
 	if v, ok := code.Run(strings.Repeat("x", 3<<20)).Next(); !ok {
 		t.Errorf("clean @html: expected a result")
 	} else if _, isAlloc := v.(*allocLimitError); isAlloc {
@@ -916,24 +708,17 @@ func TestMaxAllocBoundsFormatEscapers(t *testing.T) {
 // fire ( a 60M-element array reserved 60 MB under a 4 MB limit ). The Grow is now
 // capped at MaxAlloc; the per-rune check still bounds the actual writes.
 func TestMaxAllocBoundsImplode(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	// 2M four-byte codepoints -> an ~8 MB string, over the limit.
 	big := make([]any, 2000000)
 	for i := range big {
 		big[i] = float64(0x10000)
 	}
-	query, _ := Parse(`implode`)
-	code, _ := Compile(query)
-	if v, _ := code.Run(big).Next(); func() bool { _, ok := v.(*allocLimitError); return !ok }() {
-		t.Errorf("implode on a huge codepoint array: expected an allocation error, got a value")
-	}
+	wantLimit(t, `implode`, big)
 
 	// a small implode still produces the exact string.
-	if v, ok := code.Run([]any{float64(104), float64(105)}).Next(); !ok || fmt.Sprint(v) != "hi" {
-		t.Errorf(`implode: got %v, want hi`, v)
-	}
+	wantValue(t, `implode`, []any{float64(104), float64(105)}, "hi")
 }
 
 // setpath builds the spine of nested containers toward the target, one
@@ -945,15 +730,13 @@ func TestMaxAllocBoundsImplode(t *testing.T) {
 // under a 4 MB limit. A cumulative counter threaded through update now bounds the
 // whole spine build.
 func TestMaxAllocBoundsSetpathPadding(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	for _, src := range []string{
 		`setpath([range(8000)]; 1)`,    // quadratic array padding, many small arrays
 		`setpath([200000, 200000]; 1)`, // two arrays each under the limit, cumulatively over
 	} {
-		query, _ := Parse(src)
-		code, _ := Compile(query)
+		code := mustCompile(t, src)
 		// setpath wraps the allocLimitError, so match the message not the type.
 		if v, ok := code.Run(nil).Next(); !ok {
 			t.Errorf("%q: expected an error, got no result", src)
@@ -969,11 +752,7 @@ func TestMaxAllocBoundsSetpathPadding(t *testing.T) {
 		{`{} | .a.b.c = 7`, `{"a":{"b":{"c":7}}}`},
 		{`[1, 2, 3] | del(.[1])`, `[1,3]`},
 	} {
-		query, _ := Parse(tc.src + " | tojson")
-		code, _ := Compile(query)
-		if v, ok := code.Run(nil).Next(); !ok || fmt.Sprint(v) != tc.want {
-			t.Errorf("%q: got %v, want %s", tc.src, v, tc.want)
-		}
+		wantValue(t, tc.src+" | tojson", nil, tc.want)
 	}
 }
 
@@ -985,29 +764,18 @@ func TestMaxAllocBoundsSetpathPadding(t *testing.T) {
 // seeing only the finished string, could charge it. A format-length pre-check now
 // rejects a format whose worst-case expansion could exceed MaxAlloc.
 func TestMaxAllocBoundsStrftime(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	bigfmt := strings.Repeat("%A", 2<<20) // 4 MB of weekday directives
 	for _, src := range []string{
 		`. as $f | 1700000000 | gmtime | strftime($f)`,
 		`. as $f | 1700000000 | gmtime | strflocaltime($f)`,
 	} {
-		query, _ := Parse(src)
-		code, _ := Compile(query)
-		if v, ok := code.Run(bigfmt).Next(); !ok {
-			t.Errorf("%q: expected an error, got no result", src)
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%q on a huge format: expected an allocation error, got %v", src, v)
-		}
+		wantLimit(t, src, bigfmt)
 	}
 
 	// realistic formats still produce the exact string.
-	q, _ := Parse(`1700000000 | gmtime | strftime("%Y-%m-%dT%H:%M:%SZ")`)
-	code, _ := Compile(q)
-	if v, ok := code.Run(nil).Next(); !ok || fmt.Sprint(v) != "2023-11-14T22:13:20Z" {
-		t.Errorf(`strftime: got %v, want 2023-11-14T22:13:20Z`, v)
-	}
+	wantValue(t, `1700000000 | gmtime | strftime("%Y-%m-%dT%H:%M:%SZ")`, nil, "2023-11-14T22:13:20Z")
 }
 
 // indices / index / rindex compared xs against vs[i:i+len(xs)] on every position,
@@ -1016,19 +784,14 @@ func TestMaxAllocBoundsStrftime(t *testing.T) {
 // array peaked at 52 MB and scaled with input ), all invisible to the meter since
 // the result is tiny. matchAt now compares element by element ( no reslice, no box ).
 func TestMaxAllocBoundsIndices(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	// many matches still hit the result cap.
 	big := make([]any, 2000000)
 	for i := range big {
 		big[i] = float64(1)
 	}
-	query, _ := Parse(`indices(1)`)
-	code, _ := Compile(query)
-	if v, _ := code.Run(big).Next(); func() bool { _, ok := v.(*allocLimitError); return !ok }() {
-		t.Errorf("indices with 2M matches: expected an allocation error, got a value")
-	}
+	wantLimit(t, `indices(1)`, big)
 
 	// the element-wise comparison preserves exact results.
 	for _, tc := range []struct {
@@ -1042,11 +805,7 @@ func TestMaxAllocBoundsIndices(t *testing.T) {
 		{`indices([1, 2])`, []any{0.0, 1.0, 2.0, 1.0, 2.0}, `[1,3]`},
 		{`indices("a")`, "banana", `[1,3,5]`},
 	} {
-		q, _ := Parse(tc.src + " | tojson")
-		c, _ := Compile(q)
-		if v, ok := c.Run(tc.in).Next(); !ok || fmt.Sprint(v) != tc.want {
-			t.Errorf("%s: got %v, want %s", tc.src, v, tc.want)
-		}
+		wantValue(t, tc.src+" | tojson", tc.in, tc.want)
 	}
 }
 
@@ -1056,16 +815,14 @@ func TestMaxAllocBoundsIndices(t *testing.T) {
 // ( e.g. halt_error on a large input array ) crashed the process with an uncaught
 // panic. jsonMarshal now recovers and returns the bounded prefix.
 func TestMaxAllocErrorFormattingBounded(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	big := make([]any, 2000000)
 	for i := range big {
 		big[i] = float64(i)
 	}
 	for _, src := range []string{`error`, `halt_error`, `halt_error(1)`} {
-		query, _ := Parse(src)
-		code, _ := Compile(query)
+		code := mustCompile(t, src)
 		v, ok := code.Run(big).Next()
 		if !ok {
 			t.Fatalf("%q: expected an error value", src)
@@ -1087,21 +844,14 @@ func TestMaxAllocErrorFormattingBounded(t *testing.T) {
 // between-values guard. A ~512 KB integer builds fine ( under the limit ) yet its
 // decimal form costs ~25 MB , so serializing it is now refused.
 func TestMaxAllocBoundsBigintEncoding(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	for _, src := range []string{
 		`(reduce range(22) as $x (2; . * .)) | tojson`,
 		`(reduce range(22) as $x (2; . * .)) | tostring`,
 		`(reduce range(22) as $x (2; . * .)) | @json`,
 	} {
-		query, _ := Parse(src)
-		code, _ := Compile(query)
-		if v, ok := code.Run(nil).Next(); !ok {
-			t.Errorf("%q: expected an error, got no result", src)
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%q: expected an allocation error, got %v", src, v)
-		}
+		wantLimit(t, src, nil)
 	}
 
 	// ordinary numbers, including a moderately large big integer, still serialize.
@@ -1110,11 +860,7 @@ func TestMaxAllocBoundsBigintEncoding(t *testing.T) {
 		{`(2 | . * . * .) | tojson`, `8`},
 		{`(reduce range(10) as $x (2; . * .)) | tojson | length > 0`, `true`},
 	} {
-		q, _ := Parse(tc.src)
-		c, _ := Compile(q)
-		if v, ok := c.Run(nil).Next(); !ok || fmt.Sprint(v) != tc.want {
-			t.Errorf("%q: got %v, want %s", tc.src, v, tc.want)
-		}
+		wantValue(t, tc.src, nil, tc.want)
 	}
 }
 
@@ -1125,13 +871,11 @@ func TestMaxAllocBoundsBigintEncoding(t *testing.T) {
 // int/float arithmetic on a big integer goes through it too. It now converts via
 // big.Float ( binary , bounded , correctly rounded ).
 func TestMaxAllocBigToFloatBounded(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	// a big integer built by squaring, divided by a small number, exercises the
 	// bigToFloat fallback and must complete without erroring or blowing up.
-	q0, _ := Parse(`(reduce range(23) as $x (2; . * .)) / 7`)
-	c0, _ := Compile(q0)
+	c0 := mustCompile(t, `(reduce range(23) as $x (2; . * .)) / 7`)
 	if v, ok := c0.Run(nil).Next(); !ok {
 		t.Errorf("big bigint / 7: expected a result")
 	} else if _, isErr := v.(error); isErr {
@@ -1145,11 +889,7 @@ func TestMaxAllocBigToFloatBounded(t *testing.T) {
 		{`(reduce range(6) as $x (2; . * .)) < 1e20`, `true`},             // 2^64 < 1e20 via bigToFloat
 		{`(reduce range(6) as $x (2; . * .)) > 1e19`, `true`},             // 2^64 > 1e19
 	} {
-		q, _ := Parse(tc.src)
-		c, _ := Compile(q)
-		if v, ok := c.Run(nil).Next(); !ok || fmt.Sprint(v) != tc.want {
-			t.Errorf("%q: got %v, want %s", tc.src, v, tc.want)
-		}
+		wantValue(t, tc.src, nil, tc.want)
 	}
 }
 
@@ -1159,8 +899,7 @@ func TestMaxAllocBigToFloatBounded(t *testing.T) {
 // refuses an input or format whose parse could pass MaxAlloc; real date strings
 // are tiny, so only absurd inputs are refused.
 func TestMaxAllocBoundsStrptime(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	big := strings.Repeat("2024", 2000000) // 8 MB
 	for _, tc := range []struct {
@@ -1170,13 +909,7 @@ func TestMaxAllocBoundsStrptime(t *testing.T) {
 		{`strptime("%Y")`, big},
 		{`. as $f | "2024" | strptime($f)`, big}, // big format
 	} {
-		query, _ := Parse(tc.src)
-		code, _ := Compile(query)
-		if v, ok := code.Run(tc.in).Next(); !ok {
-			t.Errorf("%q: expected an error, got no result", tc.src)
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%q on a huge input: expected an allocation error, got %v", tc.src, v)
-		}
+		wantLimit(t, tc.src, tc.in)
 	}
 
 	// realistic date strings still parse correctly.
@@ -1184,11 +917,7 @@ func TestMaxAllocBoundsStrptime(t *testing.T) {
 		{`"2024-01-15" | strptime("%Y-%m-%d") | .[0]`, `2024`},
 		{`"2024-01-15T10:30:00Z" | strptime("%Y-%m-%dT%H:%M:%SZ") | .[2]`, `15`},
 	} {
-		q, _ := Parse(tc.src)
-		c, _ := Compile(q)
-		if v, ok := c.Run(nil).Next(); !ok || fmt.Sprint(v) != tc.want {
-			t.Errorf("%q: got %v, want %s", tc.src, v, tc.want)
-		}
+		wantValue(t, tc.src, nil, tc.want)
 	}
 }
 
@@ -1199,8 +928,7 @@ func TestMaxAllocBoundsStrptime(t *testing.T) {
 // crash, not a panic. A recursion-depth bound now refuses a value whose nesting alone
 // exceeds the limit ( >= 16 bytes per level ).
 func TestMaxAllocBoundsEncodeDepth(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	var deepArr any = 0.0
 	for i := 0; i < 500000; i++ {
@@ -1216,21 +944,11 @@ func TestMaxAllocBoundsEncodeDepth(t *testing.T) {
 	}{
 		{`tojson`, deepArr}, {`tostring`, deepArr}, {`@json`, deepArr}, {`tojson`, deepObj},
 	} {
-		query, _ := Parse(tc.src)
-		code, _ := Compile(query)
-		if v, ok := code.Run(tc.in).Next(); !ok {
-			t.Errorf("%s on a deep value: expected an error, got no result", tc.src)
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%s on a deep value: expected an allocation error, got %v", tc.src, v)
-		}
+		wantLimit(t, tc.src, tc.in)
 	}
 
 	// normal nesting still encodes correctly.
-	q, _ := Parse(`tojson`)
-	code, _ := Compile(q)
-	if v, ok := code.Run([]any{[]any{1.0, []any{2.0}}, map[string]any{"a": 3.0}}).Next(); !ok || fmt.Sprint(v) != `[[1,[2]],{"a":3}]` {
-		t.Errorf("tojson of a normal value: got %v", v)
-	}
+	wantValue(t, `tojson`, []any{[]any{1.0, []any{2.0}}, map[string]any{"a": 3.0}}, `[[1,[2]],{"a":3}]`)
 }
 
 // Several value operations recurse in Go on the structure's nesting depth -
@@ -1239,8 +957,7 @@ func TestMaxAllocBoundsEncodeDepth(t *testing.T) {
 // value overflowed the goroutine stack ( a fatal crash, not a panic ). Depth
 // bounds now make them error ; Next recovers the Compare / contains panic.
 func TestMaxAllocBoundsDeepRecursion(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	var deep any = 0.0
 	for i := 0; i < 500000; i++ {
@@ -1250,13 +967,7 @@ func TestMaxAllocBoundsDeepRecursion(t *testing.T) {
 		`[., .] | sort`, `[., .] | unique`, `[., .] | group_by(.)`, `[., .] | min`,
 		`. < .`, `. == .`, `contains(.)`, `inside(.)`, `flatten`,
 	} {
-		query, _ := Parse(src)
-		code, _ := Compile(query)
-		if v, ok := code.Run(deep).Next(); !ok {
-			t.Errorf("%q on a deep value: expected an error, got no result", src)
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%q on a deep value: expected an allocation error, got %v", src, v)
-		}
+		wantLimit(t, src, deep)
 	}
 
 	// normal nesting still compares and flattens correctly.
@@ -1266,11 +977,7 @@ func TestMaxAllocBoundsDeepRecursion(t *testing.T) {
 		{`{"a": {"b": 1}} | contains({"a": {"b": 1}})`, `true`},
 		{`([1] < [2])`, `true`},
 	} {
-		q, _ := Parse(tc.src)
-		c, _ := Compile(q)
-		if v, ok := c.Run(nil).Next(); !ok || fmt.Sprint(v) != tc.want {
-			t.Errorf("%q: got %v, want %s", tc.src, v, tc.want)
-		}
+		wantValue(t, tc.src, nil, tc.want)
 	}
 }
 
@@ -1278,8 +985,7 @@ func TestMaxAllocBoundsDeepRecursion(t *testing.T) {
 // del of a shallow key does not descend into a deeply nested sibling, which would
 // overflow the goroutine stack ( a fatal crash ).
 func TestMaxAllocBoundsDeleteEmpty(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	var deep any = 0.0
 	for i := 0; i < 500000; i++ {
@@ -1287,8 +993,7 @@ func TestMaxAllocBoundsDeleteEmpty(t *testing.T) {
 	}
 	in := map[string]any{"deep": deep, "x": 1.0}
 	for _, src := range []string{`del(.x)`, `delpaths([["x"]])`} {
-		query, _ := Parse(src)
-		code, _ := Compile(query)
+		code := mustCompile(t, src)
 		if v, ok := code.Run(in).Next(); !ok {
 			t.Errorf("%q with a deep sibling: got no result", src)
 		} else if m, ok := v.(map[string]any); !ok || len(m) != 1 {
@@ -1297,11 +1002,7 @@ func TestMaxAllocBoundsDeleteEmpty(t *testing.T) {
 	}
 
 	// normal del still works.
-	q, _ := Parse(`del(.b) | tojson`)
-	code, _ := Compile(q)
-	if v, ok := code.Run(map[string]any{"a": 1.0, "b": 2.0}).Next(); !ok || fmt.Sprint(v) != `{"a":1}` {
-		t.Errorf(`del(.b): got %v`, v)
-	}
+	wantValue(t, `del(.b) | tojson`, map[string]any{"a": 1.0, "b": 2.0}, `{"a":1}`)
 }
 
 // update recurses once per path element and the round-69 size counters only
@@ -1310,8 +1011,7 @@ func TestMaxAllocBoundsDeleteEmpty(t *testing.T) {
 // path length is the recursion depth, so it is now pre-checked at the top of
 // update. getpath is iterative and unaffected.
 func TestMaxAllocBoundsSetpathPathLength(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	// a 300k-element path ( > MaxAlloc/16 ) - the recursion would be 300k deep.
 	arrPath := make([]any, 300000)
@@ -1330,8 +1030,7 @@ func TestMaxAllocBoundsSetpathPathLength(t *testing.T) {
 		{`. as $p | null | setpath($p; 1)`, objPath},
 		{`. as $p | {a: {a: 1}} | delpaths([$p])`, objPath},
 	} {
-		query, _ := Parse(tc.src)
-		code, _ := Compile(query)
+		code := mustCompile(t, tc.src)
 		// setpath/delpaths wrap the error, so match the message.
 		if v, ok := code.Run(tc.p).Next(); !ok {
 			t.Errorf("%q with a huge path: expected an error, got no result", tc.src)
@@ -1341,40 +1040,26 @@ func TestMaxAllocBoundsSetpathPathLength(t *testing.T) {
 	}
 
 	// normal-length paths still work.
-	q, _ := Parse(`null | setpath(["a", "b"]; 5) | tojson`)
-	code, _ := Compile(q)
-	if v, ok := code.Run(nil).Next(); !ok || fmt.Sprint(v) != `{"a":{"b":5}}` {
-		t.Errorf("setpath: got %v", v)
-	}
+	wantValue(t, `null | setpath(["a", "b"]; 5) | tojson`, nil, `{"a":{"b":5}}`)
 }
 
 // add/flatten/join on a map go through values(), which makes a []any of the
 // map's size; on a big map that make is unmetered, so `add` (result is a number)
 // completed meter-blind. values() must error on a big map, keeping correctness.
 func TestMaxAllocBoundsValues(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	big := map[string]any{}
 	for i := 0; i < 2000000; i++ {
 		big[fmt.Sprint(i)] = float64(i)
 	}
 	for _, src := range []string{`add`, `flatten`} {
-		query, _ := Parse(src)
-		code, _ := Compile(query)
-		if v, _ := code.Run(big).Next(); func() bool { _, ok := v.(*allocLimitError); return !ok }() {
-			t.Errorf("%s on a big map: expected an allocation error, got a value", src)
-		}
+		wantLimit(t, src, big)
 	}
 
 	// small map ops still correct, and the type error is preserved.
-	q, _ := Parse(`add`)
-	code, _ := Compile(q)
-	if v, ok := code.Run(map[string]any{"a": 1.0, "b": 2.0}).Next(); !ok || fmt.Sprint(v) != "3" {
-		t.Errorf("add on small map: expected 3, got %v", v)
-	}
-	q2, _ := Parse(`add`)
-	c2, _ := Compile(q2)
+	wantValue(t, `add`, map[string]any{"a": 1.0, "b": 2.0}, "3")
+	c2 := mustCompile(t, `add`)
 	if v, _ := c2.Run("x").Next(); func() bool { _, ok := v.(*allocLimitError); return ok }() {
 		t.Errorf("add on a string should be a type error, not an alloc error")
 	}
@@ -1384,95 +1069,65 @@ func TestMaxAllocBoundsValues(t *testing.T) {
 // before the encoder's output-length check (round 22) - so tojson/tostring/@json
 // of a big map spiked on it. must error, small objects still encode sorted.
 func TestMaxAllocBoundsEncodeObject(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	big := map[string]any{}
 	for i := 0; i < 1000000; i++ {
 		big[fmt.Sprint(i)] = float64(i)
 	}
-	query, _ := Parse(`tojson`)
-	code, _ := Compile(query)
-	if v, _ := code.Run(big).Next(); func() bool { _, ok := v.(*allocLimitError); return !ok }() {
-		t.Errorf("tojson of a big map: expected an allocation error, got a value")
-	}
+	wantLimit(t, `tojson`, big)
 
-	q, _ := Parse(`tojson`)
-	c, _ := Compile(q)
-	if v, ok := c.Run(map[string]any{"b": 2.0, "a": 1.0}).Next(); !ok || fmt.Sprint(v) != `{"a":1,"b":2}` {
-		t.Errorf("tojson small object: got %v", v)
-	}
+	wantValue(t, `tojson`, map[string]any{"b": 2.0, "a": 1.0}, `{"a":1,"b":2}`)
 }
 
 // slice assignment (.[a:b] = x) rebuilds the array via a.makeArray(~len(v));
 // on a big input array that make must be bounded. small slices still work.
 func TestMaxAllocBoundsSliceAssign(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	big := make([]any, 2000000)
 	for i := range big {
 		big[i] = float64(i)
 	}
-	query, _ := Parse(`.[0:1] = [9]`)
-	code, _ := Compile(query)
+	code := mustCompile(t, `.[0:1] = [9]`)
 	// setpath wraps the allocLimitError, so match on the message.
 	if v, _ := code.Run(big).Next(); !strings.Contains(fmt.Sprint(v), "allocation exceeds") {
 		t.Errorf("slice assign on a big array: expected an allocation error, got %v", v)
 	}
 
-	q, _ := Parse(`.[1:3] = [9, 9]`)
-	c, _ := Compile(q)
-	if v, ok := c.Run([]any{0.0, 1.0, 2.0, 3.0, 4.0}).Next(); !ok || fmt.Sprint(v) != "[0 9 9 3 4]" {
-		t.Errorf("slice assign: got %v", v)
-	}
+	wantValue(t, `.[1:3] = [9, 9]`, []any{0.0, 1.0, 2.0, 3.0, 4.0}, "[0 9 9 3 4]")
 }
 
 // setpath/modify/del on a map copy it via a.makeObject(len(v)+1); on a big map
 // that copy is unbounded. must error (message-matched - setpath wraps it).
 func TestMaxAllocBoundsObjectUpdate(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	big := map[string]any{}
 	for i := 0; i < 1000000; i++ {
 		big[fmt.Sprint(i)] = float64(i)
 	}
 	for _, src := range []string{`.new = 1`, `del(.["500000"])`} {
-		query, _ := Parse(src)
-		code, _ := Compile(query)
+		code := mustCompile(t, src)
 		if v, _ := code.Run(big).Next(); !strings.Contains(fmt.Sprint(v), "allocation exceeds") {
 			t.Errorf("%s on a big map: expected an allocation error, got %v", src, v)
 		}
 	}
 
-	q, _ := Parse(`.c = 3`)
-	c, _ := Compile(q)
-	if v, ok := c.Run(map[string]any{"a": 1.0, "b": 2.0}).Next(); !ok || fmt.Sprint(v) != "map[a:1 b:2 c:3]" {
-		t.Errorf(".c=3: got %v", v)
-	}
+	wantValue(t, `.c = 3`, map[string]any{"a": 1.0, "b": 2.0}, "map[a:1 b:2 c:3]")
 }
 
 // add's map path clones the first map (maps.Clone) unguarded; a caller-provided
 // array with a big map first element made add copy it (156 MB) before the merge
 // guard. must error; the first-array case was already guarded in round 25.
 func TestMaxAllocBoundsAddMapClone(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 	big := map[string]any{}
 	for i := 0; i < 2000000; i++ {
 		big[fmt.Sprint(i)] = float64(i)
 	}
-	query, _ := Parse(`add`)
-	code, _ := Compile(query)
-	if v, _ := code.Run([]any{big, map[string]any{"z": 1.0}}).Next(); func() bool { _, ok := v.(*allocLimitError); return !ok }() {
-		t.Errorf("add of [bigmap, ...]: expected an allocation error, got a value")
-	}
-	q, _ := Parse(`add`)
-	c, _ := Compile(q)
-	if v, ok := c.Run([]any{map[string]any{"a": 1.0}, map[string]any{"b": 2.0}}).Next(); !ok || fmt.Sprint(v) != "map[a:1 b:2]" {
-		t.Errorf("add of small maps: got %v", v)
-	}
+	wantLimit(t, `add`, []any{big, map[string]any{"z": 1.0}})
+	wantValue(t, `add`, []any{map[string]any{"a": 1.0}, map[string]any{"b": 2.0}}, "map[a:1 b:2]")
 }
 
 // A memory-limit error can be caught by try/catch, //, or ?, but the meter is
@@ -1480,22 +1135,14 @@ func TestMaxAllocBoundsAddMapClone(t *testing.T) {
 // after the catch still fails. This is what stops a suppress-and-retry loop
 // from defeating the limit by swallowing each error and allocating again.
 func TestMaxAllocMonotonicAcrossCatch(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	for _, src := range []string{
 		`try [range(1000000)] catch "caught" | [range(1000000)] | length`,
 		`(([range(1000000)] | length) // 999) | . + ([range(1000000)] | length)`,
 		`reduce range(1000) as $_ (0; . + (([range(1000000)] | length)? // 0))`,
 	} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("%q: parse: %v", src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("%q: compile: %v", src, err)
-		}
+		code := mustCompile(t, src)
 		v, ok := code.Run(nil).Next()
 		if !ok {
 			t.Errorf("%q: expected a result", src)
@@ -1513,8 +1160,7 @@ func TestMaxAllocMonotonicAcrossCatch(t *testing.T) {
 // as well. Each must charge as it expands and stop at the limit, the same way
 // tojson does ( see TestMaxAllocBoundsEncoding ), not run on to OOM.
 func TestMaxAllocBoundsDAGTraversal(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	objDAG := `reduce range(35) as $_ (1; {a: ., b: .})`
 	arrDAG := `reduce range(35) as $_ ([1]; [., .])`
@@ -1525,14 +1171,7 @@ func TestMaxAllocBoundsDAGTraversal(t *testing.T) {
 		arrDAG + ` | flatten`,
 		arrDAG + ` | walk(.)`,
 	} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", src, err)
-		}
+		code := mustCompile(t, src)
 		v, ok := code.Run(nil).Next()
 		if !ok {
 			t.Errorf("%q: expected an error, got no result", src)
@@ -1542,8 +1181,7 @@ func TestMaxAllocBoundsDAGTraversal(t *testing.T) {
 	}
 
 	// the same traversals still work on an ordinary small value.
-	q2, _ := Parse(`walk(if type == "number" then . + 1 else . end)`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `walk(if type == "number" then . + 1 else . end)`)
 	if v2, ok := c2.Run([]any{1.0, 2.0}).Next(); !ok || fmt.Sprint(v2) != "[2 3]" {
 		t.Errorf("walk on small value: got %v", v2)
 	}
@@ -1556,25 +1194,10 @@ func TestMaxAllocBoundsDAGTraversal(t *testing.T) {
 // own correct answer. Under `go test -race` this also guards against a data
 // race on the per-Code regex cache or the package builtin tables.
 func TestMaxAllocConcurrentRunsIsolated(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
-	bombQ, err := Parse(`[range(100000000)]`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	bomb, err := Compile(bombQ)
-	if err != nil {
-		t.Fatal(err)
-	}
-	legitQ, err := Parse(`.a + .b`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	legit, err := Compile(legitQ)
-	if err != nil {
-		t.Fatal(err)
-	}
+	bomb := mustCompile(t, `[range(100000000)]`)
+	legit := mustCompile(t, `.a + .b`)
 
 	const n = 32
 	var wg sync.WaitGroup
@@ -1625,21 +1248,13 @@ func TestMaxAllocConcurrentRunsIsolated(t *testing.T) {
 // updates to an already-copied container reuse it in place. So the assignment
 // stops at the limit instead of growing the value or the allocator to OOM.
 func TestMaxAllocBoundsDAGAssignment(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	for _, src := range []string{
 		`reduce range(25) as $_ (1; {a: ., b: .}) | (.. | numbers) |= . + 1`,
 		`reduce range(25) as $_ ([0]; [., .]) | (.. | numbers) |= . + 1`,
 	} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", src, err)
-		}
+		code := mustCompile(t, src)
 		v, ok := code.Run(nil).Next()
 		if !ok {
 			t.Errorf("%q: expected an error, got no result", src)
@@ -1649,8 +1264,7 @@ func TestMaxAllocBoundsDAGAssignment(t *testing.T) {
 	}
 
 	// an ordinary assignment still works.
-	q2, _ := Parse(`.a.b |= . + 1`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `.a.b |= . + 1`)
 	if v2, ok := c2.Run(map[string]any{"a": map[string]any{"b": 1.0}}).Next(); !ok || fmt.Sprint(v2) != "map[a:map[b:2]]" {
 		t.Errorf("assignment on small value: got %v", v2)
 	}
@@ -1663,20 +1277,12 @@ func TestMaxAllocBoundsDAGAssignment(t *testing.T) {
 // allocated hundreds of MB ( a short regex reached ~950 MB ) while the meter saw
 // almost nothing. The universal native-result meter charges their real size.
 func TestMaxAllocBoundsMatchCaptures(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	// 10000 matches, each with 50 capture groups; the captures dominate the
 	// object and must be charged, so this errors instead of building ~GB.
 	src := `("(.)" * 50) as $re | ("a" * 50) as $s | [range(10000) | ($s | match($re))] | length`
-	query, err := Parse(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	code, err := Compile(query)
-	if err != nil {
-		t.Fatal(err)
-	}
+	code := mustCompile(t, src)
 	if v, ok := code.Run(nil).Next(); !ok {
 		t.Fatal("expected a result")
 	} else if _, isErr := v.(error); !isErr {
@@ -1684,8 +1290,7 @@ func TestMaxAllocBoundsMatchCaptures(t *testing.T) {
 	}
 
 	// an ordinary match with capture groups still works.
-	q2, _ := Parse(`"2024-01-15" | [match("([0-9]+)-([0-9]+)-([0-9]+)").captures[].string]`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `"2024-01-15" | [match("([0-9]+)-([0-9]+)-([0-9]+)").captures[].string]`)
 	if v2, ok := c2.Run(nil).Next(); !ok || fmt.Sprint(v2) != "[2024 01 15]" {
 		t.Errorf("ordinary match: got %v", v2)
 	}
@@ -1697,20 +1302,12 @@ func TestMaxAllocBoundsMatchCaptures(t *testing.T) {
 // string reached ~3.7 GB ) allocated unbounded while the meter saw ~16 bytes
 // per decode. The universal native-result meter charges the whole decoded tree.
 func TestMaxAllocBoundsFromjsonCollection(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	// a deeply-nested JSON string decoded a million times and collected: each
 	// decode is tiny at the top but large nested, so this must error.
 	src := `("[" * 20000 + "0" + "]" * 20000) as $j | [range(1000000) | ($j | fromjson)] | length`
-	query, err := Parse(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	code, err := Compile(query)
-	if err != nil {
-		t.Fatal(err)
-	}
+	code := mustCompile(t, src)
 	if v, ok := code.Run(nil).Next(); !ok {
 		t.Fatal("expected a result")
 	} else if _, isErr := v.(error); !isErr {
@@ -1718,8 +1315,7 @@ func TestMaxAllocBoundsFromjsonCollection(t *testing.T) {
 	}
 
 	// ordinary fromjson still works.
-	q2, _ := Parse(`"[1,2,3]" | fromjson | add`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `"[1,2,3]" | fromjson | add`)
 	if v2, ok := c2.Run(nil).Next(); !ok || fmt.Sprint(v2) != "6" {
 		t.Errorf("ordinary fromjson: got %v", v2)
 	}
@@ -1732,20 +1328,12 @@ func TestMaxAllocBoundsFromjsonCollection(t *testing.T) {
 // the inner arrays' slots. ( Round 120 missed this: it tested the 2-by-N orientation,
 // which is many NARROW inner arrays and stays bounded. )
 func TestMaxAllocBoundsTransposeCollection(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	// N-by-2 input transposes to two N-wide inner arrays; collecting a million
 	// of them must error instead of building GB.
 	src := `([range(2000)] | map([., .])) as $m | [range(1000000) | ($m | transpose)] | length`
-	query, err := Parse(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	code, err := Compile(query)
-	if err != nil {
-		t.Fatal(err)
-	}
+	code := mustCompile(t, src)
 	if v, ok := code.Run(nil).Next(); !ok {
 		t.Fatal("expected a result")
 	} else if _, isErr := v.(error); !isErr {
@@ -1753,8 +1341,7 @@ func TestMaxAllocBoundsTransposeCollection(t *testing.T) {
 	}
 
 	// an ordinary transpose still works.
-	q2, _ := Parse(`[[1, 2, 3], [4, 5, 6]] | transpose`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `[[1, 2, 3], [4, 5, 6]] | transpose`)
 	if v2, ok := c2.Run(nil).Next(); !ok || fmt.Sprint(v2) != "[[1 4] [2 5] [3 6]]" {
 		t.Errorf("ordinary transpose: got %v", v2)
 	}
@@ -1767,21 +1354,13 @@ func TestMaxAllocBoundsTransposeCollection(t *testing.T) {
 // The universal native-result meter charges the copied spine, while leaving a shallow assignment
 // charged as before ( its spine is just the top ).
 func TestMaxAllocBoundsSetpathSpine(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	for _, src := range []string{
 		`[range(1000) | 0] as $p | [range(1000000) | (null | setpath($p; 1))] | length`,
 		`[range(1000) | 0] as $p | [range(1000000) | (null | setpath($p; 1) | getpath($p) |= . + 1)] | length`,
 	} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", src, err)
-		}
+		code := mustCompile(t, src)
 		if v, ok := code.Run(nil).Next(); !ok {
 			t.Errorf("%q: expected an error, got no result", src)
 		} else if _, isErr := v.(error); !isErr {
@@ -1790,13 +1369,11 @@ func TestMaxAllocBoundsSetpathSpine(t *testing.T) {
 	}
 
 	// ordinary setpath and deep assignment still produce the right value.
-	q2, _ := Parse(`setpath([0, 0, 0]; 5)`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `setpath([0, 0, 0]; 5)`)
 	if v2, ok := c2.Run(nil).Next(); !ok || fmt.Sprint(v2) != "[[[5]]]" {
 		t.Errorf("setpath: got %v", v2)
 	}
-	q3, _ := Parse(`.a.b.c = 7`)
-	c3, _ := Compile(q3)
+	c3 := mustCompile(t, `.a.b.c = 7`)
 	in := map[string]any{"a": map[string]any{"b": map[string]any{"c": 1.0}}}
 	if v3, ok := c3.Run(in).Next(); !ok || fmt.Sprint(v3) != "map[a:map[b:map[c:7]]]" {
 		t.Errorf("assignment: got %v", v3)
@@ -1811,22 +1388,14 @@ func TestMaxAllocBoundsSetpathSpine(t *testing.T) {
 // native-result meter charges every copied spine by identity. Both
 // the native "delpaths" and the assignment "_delpaths" opcode are covered.
 func TestMaxAllocBoundsDelpathsSpine(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	for _, src := range []string{
 		`(reduce range(1000) as $i (0; {a: .})) as $x | ([range(1000) | "a"]) as $p | [range(1000000) | ($x | delpaths([$p]))] | length`,
 		`(reduce range(1500) as $i (0; {a: .})) as $x | [range(1000000) | ($x | del(.a.a.a.a.a))] | length`,
 		`(reduce range(1000) as $i (0; {a: .})) as $x | [range(1000000) | ($x | (getpath([range(999) | "a"])) |= empty)] | length`,
 	} {
-		query, err := Parse(src)
-		if err != nil {
-			t.Fatalf("Parse(%q): %s", src, err)
-		}
-		code, err := Compile(query)
-		if err != nil {
-			t.Fatalf("Compile(%q): %s", src, err)
-		}
+		code := mustCompile(t, src)
 		if v, ok := code.Run(nil).Next(); !ok {
 			t.Errorf("%q: expected an error, got no result", src)
 		} else if _, isErr := v.(error); !isErr {
@@ -1835,14 +1404,12 @@ func TestMaxAllocBoundsDelpathsSpine(t *testing.T) {
 	}
 
 	// ordinary delpaths and del still produce the right value.
-	q4, _ := Parse(`delpaths([["a", "b"], ["c"]])`)
-	c4, _ := Compile(q4)
+	c4 := mustCompile(t, `delpaths([["a", "b"], ["c"]])`)
 	in4 := map[string]any{"a": map[string]any{"b": 1.0}, "c": 2.0, "d": 3.0}
 	if v4, ok := c4.Run(in4).Next(); !ok || fmt.Sprint(v4) != "map[a:map[] d:3]" {
 		t.Errorf("delpaths: got %v", v4)
 	}
-	q5, _ := Parse(`del(.a.b)`)
-	c5, _ := Compile(q5)
+	c5 := mustCompile(t, `del(.a.b)`)
 	in5 := map[string]any{"a": map[string]any{"b": 1.0, "c": 2.0}}
 	if v5, ok := c5.Run(in5).Next(); !ok || fmt.Sprint(v5) != "map[a:map[c:2]]" {
 		t.Errorf("del: got %v", v5)
@@ -1852,8 +1419,7 @@ func TestMaxAllocBoundsDelpathsSpine(t *testing.T) {
 	// the allocator copies once. Charging each path's spine separately would be
 	// quadratic and would falsely reject this legitimate small-result delete, so
 	// the result meter charges the union of the spines. This must succeed and give [].
-	q6, _ := Parse(`del(.[])`)
-	c6, _ := Compile(q6)
+	c6 := mustCompile(t, `del(.[])`)
 	in6 := make([]any, 5000)
 	for i := range in6 {
 		in6[i] = i
@@ -1872,18 +1438,10 @@ func TestMaxAllocBoundsDelpathsSpine(t *testing.T) {
 // ( a 1000-deep object reached ~7 GB ) allocated the merged maps unbounded.
 // The universal native-result meter charges every fresh merged-map spine.
 func TestMaxAllocBoundsDeepmerge(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	src := `reduce range(1000) as $i ({}; {a: .}) as $d | [range(1000000) | ($d * $d)] | length`
-	query, err := Parse(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	code, err := Compile(query)
-	if err != nil {
-		t.Fatal(err)
-	}
+	code := mustCompile(t, src)
 	if v, ok := code.Run(nil).Next(); !ok {
 		t.Fatal("expected a result")
 	} else if _, isErr := v.(error); !isErr {
@@ -1896,11 +1454,7 @@ func TestMaxAllocBoundsDeepmerge(t *testing.T) {
 		{`6 * 7`, "42"},
 		{`"ab" * 3`, "ababab"},
 	} {
-		q, _ := Parse(tc.src)
-		c, _ := Compile(q)
-		if v, ok := c.Run(nil).Next(); !ok || fmt.Sprint(v) != tc.want {
-			t.Errorf("%q: got %v, want %s", tc.src, v, tc.want)
-		}
+		wantValue(t, tc.src, nil, tc.want)
 	}
 
 	// a large self-merge has full key overlap, so it builds a union-sized map
@@ -1911,8 +1465,7 @@ func TestMaxAllocBoundsDeepmerge(t *testing.T) {
 	for i := 0; i < 55000; i++ {
 		in[fmt.Sprint(i)] = i
 	}
-	qm, _ := Parse(`. as $o | $o * $o | length`)
-	cm, _ := Compile(qm)
+	cm := mustCompile(t, `. as $o | $o * $o | length`)
 	if v, ok := cm.Run(in).Next(); !ok {
 		t.Error("large self-merge: got no result")
 	} else if _, isErr := v.(error); isErr {
@@ -1928,21 +1481,13 @@ func TestMaxAllocBoundsDeepmerge(t *testing.T) {
 // the uncharged slices and reached hundreds of MB while the meter saw nothing.
 // The iteration is now charged, so nested / looped iterations accumulate and trip.
 func TestMaxAllocBoundsIterPathValues(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	// five nested iterations of a 50k-element array: each materializes a 1.6 MB
 	// []pathValue, ~8 MB total, which must now trip. limit(1) keeps it from being
 	// a CPU bomb - the slices are materialized on entry, before any deep looping.
 	src := "[range(50000)] as $a | [limit(1; $a[] as $x0 | $a[] as $x1 | $a[] as $x2 | $a[] as $x3 | $a[] as $x4 | 1)] | length"
-	query, err := Parse(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	code, err := Compile(query)
-	if err != nil {
-		t.Fatal(err)
-	}
+	code := mustCompile(t, src)
 	if v, ok := code.Run(nil).Next(); !ok {
 		t.Fatal("expected a result")
 	} else if _, isErr := v.(error); !isErr {
@@ -1957,11 +1502,7 @@ func TestMaxAllocBoundsIterPathValues(t *testing.T) {
 		{`[range(100000)] | length`, "100000"},
 		{"[range(1000)] as $a | [limit(1; $a[] as $y0 | $a[] as $y1 | $a[] as $y2 | 1)] | length", "1"},
 	} {
-		q, _ := Parse(tc.src)
-		c, _ := Compile(q)
-		if v, ok := c.Run(nil).Next(); !ok || fmt.Sprint(v) != tc.want {
-			t.Errorf("%q: got %v, want %s", tc.src, v, tc.want)
-		}
+		wantValue(t, tc.src, nil, tc.want)
 	}
 }
 
@@ -1973,13 +1514,11 @@ func TestMaxAllocBoundsIterPathValues(t *testing.T) {
 // exercises the JSON decoder's cap ( they all share the constant ): a string
 // nested past the cap errors instead of crashing even though MaxAlloc is huge.
 func TestMaxAllocCapsRecursionDepth(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 64 << 20 // large enough that the per-level MaxAlloc bound does not fire first
+	setMaxAlloc(t, 64<<20) // large enough that the per-level MaxAlloc bound does not fire first
 
 	depth := maxRecursionDepth + 1000
 	doc := strings.Repeat("[", depth) + "0" + strings.Repeat("]", depth)
-	query, _ := Parse(`fromjson`)
-	code, _ := Compile(query)
+	code := mustCompile(t, `fromjson`)
 	if v, ok := code.Run(doc).Next(); !ok {
 		t.Fatal("expected a result")
 	} else if _, isErr := v.(error); !isErr {
@@ -1987,8 +1526,7 @@ func TestMaxAllocCapsRecursionDepth(t *testing.T) {
 	}
 
 	// a normally-nested value still decodes.
-	q2, _ := Parse(`fromjson`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `fromjson`)
 	if v2, ok := c2.Run(`[[1,[2,[3]]]]`).Next(); !ok || fmt.Sprint(v2) != "[[1 [2 [3]]]]" {
 		t.Errorf("ordinary fromjson: got %v", v2)
 	}
@@ -2000,18 +1538,10 @@ func TestMaxAllocCapsRecursionDepth(t *testing.T) {
 // peaked ~27 MB at a 4 MiB limit ). allocSize now charges that base. This 30000-
 // deep 1-key chain is ~11 MB of real maps but was charged under 2 MB before.
 func TestMaxAllocChargesMapBase(t *testing.T) {
-	defer func(o int64) { MaxAlloc = o }(MaxAlloc)
-	MaxAlloc = 4 << 20
+	setMaxAlloc(t, 4<<20)
 
 	src := `reduce range(30000) as $i (0; {($i | tostring): .})`
-	query, err := Parse(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	code, err := Compile(query)
-	if err != nil {
-		t.Fatal(err)
-	}
+	code := mustCompile(t, src)
 	if v, ok := code.Run(nil).Next(); !ok {
 		t.Fatal("expected a result")
 	} else if _, isErr := v.(error); !isErr {
@@ -2019,8 +1549,7 @@ func TestMaxAllocChargesMapBase(t *testing.T) {
 	}
 
 	// an ordinary small object is still fine.
-	q2, _ := Parse(`{a: .x, b: .y, c: .z}`)
-	c2, _ := Compile(q2)
+	c2 := mustCompile(t, `{a: .x, b: .y, c: .z}`)
 	in := map[string]any{"x": 1.0, "y": 2.0, "z": 3.0}
 	if v2, ok := c2.Run(in).Next(); !ok || fmt.Sprint(v2) != "map[a:1 b:2 c:3]" {
 		t.Errorf("small object: got %v", v2)
