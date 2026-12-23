@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"math"
 	"math/big"
-	"strconv"
 	"strings"
 )
 
@@ -75,15 +74,21 @@ func bigToFloat(x *big.Int) float64 {
 	if x.IsInt64() {
 		return float64(x.Int64())
 	}
-	if f, err := strconv.ParseFloat(x.String(), 64); err == nil {
-		return f
-	}
-	return math.Inf(x.Sign())
+	// Convert through big.Float (a binary copy) rather than x.String(), whose
+	// base-10 conversion allocates large scratch inside math/big. Float64 already
+	// yields infinities on overflow.
+	f, _ := new(big.Float).SetPrec(53).SetInt(x).Float64()
+	return f
 }
 
 func parseNumber(v json.Number) any {
 	if i, err := v.Int64(); err == nil && math.MinInt <= i && i <= math.MaxInt {
 		return int(i)
+	}
+	// Decimal conversion uses superlinear scratch inside math/big, so reject by
+	// digit count before SetString (at most 19 decimal digits per 64-bit word).
+	if MaxAlloc > 0 && len(v) > 20 && (int64(len(v))+18)/19 > MaxAlloc/384 {
+		panic(&allocLimitError{})
 	}
 	if strings.ContainsAny(v.String(), ".eE") {
 		if f, err := v.Float64(); err == nil {

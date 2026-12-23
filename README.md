@@ -235,6 +235,8 @@ So gojq leaves it up to library users how to handle the halting error.
 Note that the iterator may emit an infinite number of values, as in `repeat(0)` and `range(infinite)`,
 or may hang without emitting any value, as in `def f: f; f`.
 Use `RunWithContext` to limit the execution time.
+A query may also allocate a large amount of memory, as in `[range(1000000000)]`.
+Set [`gojq.MaxAlloc`](https://pkg.go.dev/github.com/itchyny/gojq#MaxAlloc) to limit the total allocation of a single run.
 
 ### Compiler options
 

@@ -15,12 +15,15 @@ func newStack[T any]() *stack[T] {
 	return &stack[T]{index: -1, limit: -1}
 }
 
-func (s *stack[T]) push(v T) {
+func (s *stack[T]) push(v T, maxDepth int) {
 	b := block[T]{v, s.index}
 	s.index = max(s.index, s.limit) + 1
 	if s.index < len(s.data) {
 		s.data[s.index] = b
 	} else {
+		if s.index >= maxDepth {
+			panic(&stackLimitError{})
+		}
 		s.data = append(s.data, b)
 	}
 }
