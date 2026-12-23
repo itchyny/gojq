@@ -214,20 +214,16 @@ func TestMaxAllocStopsRecursionAndBigint(t *testing.T) {
 		{`def f: [f]; f`, nil}, // infinite nesting recursion
 		{squareChain, 3},       // big.Int doubling by repeated squaring
 	} {
-		code := mustCompile(t, c.src)
-		v, ok := code.Run(c.in).Next()
-		if !ok {
-			t.Errorf("%q: expected an error, got no result", c.src)
-		} else if c.src == `def f: [f]; f` {
-			switch v.(type) {
-			case *stackLimitError, *allocLimitError:
-			default:
-				t.Errorf("%q: expected a stack or allocation limit error, got %v", c.src, v)
-			}
-		} else if _, isAlloc := v.(*allocLimitError); !isAlloc {
-			t.Errorf("%q: expected *allocLimitError, got %v", c.src, v)
-		}
+		wantLimit(t, c.src, c.in)
 	}
+}
+
+// recursion is limited by the memory of the stacks, not by a number of calls.
+func TestMaxAllocAllowsRecursion(t *testing.T) {
+	setMaxAlloc(t, 32<<20)
+
+	wantValue(t, `def f: if . < 100000 then . + 1 | f else . end; f`, 0, "100000")
+	wantValue(t, `def f($n): if $n == 0 then 0 else 1 + f($n - 1) end; f(10000)`, nil, "10000")
 }
 
 // a value in a []any slot costs 16 bytes for the slot plus its own footprint,
@@ -276,17 +272,7 @@ func TestMaxAllocStopsValueSlotGrowth(t *testing.T) {
 		"def f: " + binds.String() + "[f]; f",                                    // many bindings per level
 		"def f($a;$b;$c;$d;$e;$f;$g;$h): f(.;.;.;.;.;.;.;.); f(.;.;.;.;.;.;.;.)", // many args
 	} {
-		code := mustCompile(t, src)
-		v, ok := code.Run("x").Next()
-		if !ok {
-			t.Errorf("expected an error, got no result")
-		} else {
-			switch v.(type) {
-			case *stackLimitError, *allocLimitError:
-			default:
-				t.Errorf("expected a stack or allocation limit error, got %v", v)
-			}
-		}
+		wantLimit(t, src, "x")
 	}
 }
 

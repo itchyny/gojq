@@ -13,7 +13,7 @@ import (
 
 const (
 	fuzzMaxAlloc       = int64(24 << 20)
-	fuzzMaxStackDepth  = 4096
+	fuzzMaxObjectDepth = 4096
 	fuzzContextTimeout = time.Second
 	fuzzWallTimeout    = 3 * time.Second
 	fuzzHeapAllowance  = uint64(256 << 20)
@@ -21,7 +21,7 @@ const (
 	fuzzMaxJSONSize    = 1 << 20
 )
 
-// FuzzMeteredRun exercises the value meter and interpreter stack cap together.
+// FuzzMeteredRun exercises the value meter and the interpreter stack limit together.
 // Large inputs are represented by compact JSON recipes so that the corpus stays
 // small while native builtins still receive caller-owned arrays, strings, and
 // deeply nested objects.
@@ -83,12 +83,12 @@ func FuzzMeteredRun(f *testing.F) {
 			return
 		}
 
-		oldAlloc, oldStackDepth := MaxAlloc, MaxStackDepth
-		MaxAlloc, MaxStackDepth = fuzzMaxAlloc, fuzzMaxStackDepth
+		oldAlloc := MaxAlloc
+		MaxAlloc = fuzzMaxAlloc
 		restoreLimits := true
 		defer func() {
 			if restoreLimits {
-				MaxAlloc, MaxStackDepth = oldAlloc, oldStackDepth
+				MaxAlloc = oldAlloc
 			}
 		}()
 
@@ -181,7 +181,7 @@ func fuzzUnexpectedRuntimeError(err error) bool {
 		return false
 	}
 	switch err.(type) {
-	case *allocLimitError, *stackLimitError:
+	case *allocLimitError:
 		return false
 	}
 	message := strings.ToLower(err.Error())
@@ -255,7 +255,7 @@ func fuzzInput(raw string) (any, bool) {
 		repeated := strings.Repeat(text, (n+len(text)-1)/len(text))
 		return repeated[:n], true
 	case "deep-object":
-		depth, ok := fuzzRecipeInt(object, "depth", fuzzMaxStackDepth)
+		depth, ok := fuzzRecipeInt(object, "depth", fuzzMaxObjectDepth)
 		if !ok {
 			return input, true
 		}

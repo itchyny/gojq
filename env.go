@@ -17,10 +17,7 @@ type env struct {
 	label     int
 	args      [32]any // len(env.args) > maxarity
 	ctx       context.Context
-
-	alloc         int64
-	maxStackDepth int
-	tailDepth     int
+	alloc     int64
 }
 
 func newEnv(ctx context.Context) *env {
@@ -29,8 +26,6 @@ func newEnv(ctx context.Context) *env {
 		paths:  newStack[pathValue](),
 		scopes: newStack[scope](),
 		ctx:    ctx,
-
-		maxStackDepth: configuredStackDepth(),
 	}
 }
 
@@ -40,7 +35,6 @@ type scope struct {
 	pc         int
 	saveindex  int
 	outerindex int
-	tailDepth  int
 }
 
 type fork struct {
@@ -53,5 +47,4 @@ type fork struct {
 	pathlimit  int
 	offset     int
 	expdepth   int
-	tailDepth  int
 }

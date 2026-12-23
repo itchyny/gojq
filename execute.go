@@ -9,9 +9,6 @@ import (
 )
 
 func (env *env) execute(bc *Code, v any, vars ...any) Iter {
-	if len(vars)+1 > env.maxStackDepth {
-		return NewIter(&stackLimitError{})
-	}
 	env.codes = bc.codes
 	env.codeinfos = bc.codeinfos
 	env.push(v)
@@ -27,15 +24,9 @@ func (env *env) Next() (v any, ok bool) {
 	pc, callpc, index := env.pc, len(env.codes)-1, -1
 	backtrack, hasCtx := env.backtrack, env.ctx != context.Background()
 	defer func() {
-		// A few value operations recurse in Go outside the opcode loop and panic
-		// with *allocLimitError when they get too deep or too large (Compare over a
-		// deeply nested value, for one). Interpreter stack pushes use the same
-		// internal unwind for *stackLimitError. Recover both here so they surface as
-		// typed errors instead of escaping the run; anything else re-panics.
+		// Value operations that recurse in Go panic when they exceed the limit.
 		if r := recover(); r != nil {
-			switch r.(type) {
-			case *allocLimitError, *stackLimitError:
-			default:
+			if _, ok := r.(*allocLimitError); !ok {
 				panic(r)
 			}
 			pc, env.forks = len(env.codes), nil
@@ -208,7 +199,7 @@ loop:
 					err = &invalidPathError{v}
 					break loop
 				}
-				env.pushpath(pathValue{path: p, value: w})
+				env.paths.push(pathValue{path: p, value: w})
 			}
 		case opcall:
 			if backtrack {
@@ -252,13 +243,13 @@ loop:
 							err = &invalidPathError{x}
 							break loop
 						}
-						env.pushpath(pathValue{path: args[1], value: w})
+						env.paths.push(pathValue{path: args[1], value: w})
 					case "_slice":
 						if x = args[0]; !env.pathIntact(x) {
 							err = &invalidPathError{x}
 							break loop
 						}
-						env.pushpath(pathValue{
+						env.paths.push(pathValue{
 							path:  map[string]any{"start": args[2], "end": args[1]},
 							value: w,
 						})
@@ -268,7 +259,7 @@ loop:
 							break loop
 						}
 						for _, p := range args[0].([]any) {
-							env.pushpath(pathValue{path: p, value: w})
+							env.paths.push(pathValue{path: p, value: w})
 						}
 					}
 				}
@@ -278,11 +269,6 @@ loop:
 		case opcallrec:
 			pc, callpc, index = code.v.(int), -1, env.scopes.index
 			goto loop
-		case opcalltail:
-			env.tailDepth++
-			env.checkStackDepth(env.tailDepth + max(env.scopes.index, env.scopes.limit) + 1)
-			pc, callpc, index = code.v.(int), -1, env.scopes.index
-			goto loop
 		case oppushpc:
 			env.push([2]int{code.v.(int), env.scopes.index})
 		case opcallpc:
@@ -290,30 +276,24 @@ loop:
 			pc, callpc, index = xs[0], pc, xs[1]
 			goto loop
 		case opscope:
-			xs := code.v.(scopeCode)
+			xs := code.v.([3]int)
 			var saveindex, outerindex int
-			tailDepth := env.tailDepth
 			if index == env.scopes.index {
 				if callpc >= 0 {
 					saveindex = index
 				} else {
-					s := env.popscope()
-					callpc, saveindex, tailDepth = s.pc, s.saveindex, s.tailDepth
+					callpc, saveindex = env.popscope()
 				}
 			} else {
 				saveindex = env.scopes.index
 			}
 			if outerindex = index; outerindex >= 0 {
-				if s := env.scopes.data[outerindex].value; s.id == xs.id {
+				if s := env.scopes.data[outerindex].value; s.id == xs[0] {
 					outerindex = s.outerindex
 				}
 			}
-			env.pushscope(scope{
-				id: xs.id, offset: env.offset, pc: callpc,
-				saveindex: saveindex, outerindex: outerindex, tailDepth: tailDepth,
-			})
-			env.checkStackDepth(env.offset + xs.variableCount)
-			env.offset += xs.variableCount
+			env.scopes.push(scope{xs[0], env.offset, callpc, saveindex, outerindex})
+			env.offset += xs[1]
 			if env.offset > len(env.values) {
 				vs := make([]any, env.offset*2)
 				copy(vs, env.values)
@@ -323,8 +303,7 @@ loop:
 			if backtrack {
 				break loop
 			}
-			s := env.popscope()
-			pc, env.scopes.index, env.tailDepth = s.pc, s.saveindex, s.tailDepth
+			pc, env.scopes.index = env.popscope()
 			if env.scopes.empty() {
 				return env.pop(), true
 			}
@@ -411,15 +390,15 @@ loop:
 			}
 			env.push(xs[0].value)
 			if !env.paths.empty() && env.expdepth == 0 {
-				env.pushpath(xs[0])
+				env.paths.push(xs[0])
 			}
 		case opexpbegin:
 			env.expdepth++
 		case opexpend:
 			env.expdepth--
 		case oppathbegin:
-			env.pushpath(pathValue{value: env.expdepth})
-			env.pushpath(pathValue{value: env.stack.top()})
+			env.paths.push(pathValue{value: env.expdepth})
+			env.paths.push(pathValue{value: env.stack.top()})
 			env.expdepth = 0
 		case oppathend:
 			if backtrack {
@@ -452,23 +431,14 @@ loop:
 }
 
 func (env *env) push(v any) {
-	env.stack.push(v, env.maxStackDepth)
+	env.stack.push(v)
 }
 
 func (env *env) pop() any {
 	return env.stack.pop()
 }
 
-func (env *env) pushpath(v pathValue) {
-	env.paths.push(v, env.maxStackDepth)
-}
-
-func (env *env) pushscope(s scope) {
-	env.checkStackDepth(nextScopeDepth(env.scopes) + env.tailDepth)
-	env.scopes.push(s, math.MaxInt) // bounded by checkStackDepth above
-}
-
-func (env *env) popscope() scope {
+func (env *env) popscope() (int, int) {
 	free := env.scopes.index > env.scopes.limit
 	// Refer to the scope by pointer; env.scopes.pop() copies the struct
 	// twice when inlined, which slows down function returns.
@@ -477,15 +447,11 @@ func (env *env) popscope() scope {
 	if free {
 		env.offset = s.offset
 	}
-	return *s
+	return s.pc, s.saveindex
 }
 
 func (env *env) pushfork(pc int) {
-	env.checkStackDepth(len(env.forks) + 1)
-	f := fork{
-		pc: pc, offset: env.offset, expdepth: env.expdepth,
-		tailDepth: env.tailDepth,
-	}
+	f := fork{pc: pc, offset: env.offset, expdepth: env.expdepth}
 	f.stackindex, f.stacklimit = env.stack.save()
 	f.scopeindex, f.scopelimit = env.scopes.save()
 	f.pathindex, f.pathlimit = env.paths.save()
@@ -496,8 +462,8 @@ func (env *env) pushfork(pc int) {
 func (env *env) popfork() int {
 	f := env.forks[len(env.forks)-1]
 	env.debugForks(f.pc, "<<<")
-	env.forks, env.offset, env.expdepth, env.tailDepth =
-		env.forks[:len(env.forks)-1], f.offset, f.expdepth, f.tailDepth
+	env.forks, env.offset, env.expdepth =
+		env.forks[:len(env.forks)-1], f.offset, f.expdepth
 	env.stack.restore(f.stackindex, f.stacklimit)
 	env.scopes.restore(f.scopeindex, f.scopelimit)
 	env.paths.restore(f.pathindex, f.pathlimit)

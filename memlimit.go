@@ -211,9 +211,9 @@ func recoverLimit(err *error) {
 func (env *env) overStackLimit() bool {
 	return int64(len(env.stack.data))*24+
 		int64(len(env.paths.data))*40+
-		int64(len(env.scopes.data))*56+
+		int64(len(env.scopes.data))*48+
 		int64(len(env.values))*16+
-		int64(len(env.forks))*80 > MaxAlloc
+		int64(len(env.forks))*72 > MaxAlloc
 }
 
 // decodeJSONLimited decodes one JSON value from dec, tracking the cumulative
