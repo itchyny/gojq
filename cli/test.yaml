@@ -8733,6 +8733,19 @@
     ---
     128
 
+- name: yaml output option with large integers
+  args:
+    - --yaml-output
+    - '., . + 1, [-., {"foo": (. * 10)}]'
+  input: '18446744073709551616'
+  expected: |
+    18446744073709551616
+    ---
+    18446744073709551617
+    ---
+    - -18446744073709551616
+    - foo: 184467440737095516160
+
 - name: yaml input and output option
   args:
     - --yaml-input
