@@ -224,6 +224,10 @@ loop:
 				for i := range argcnt {
 					args[i] = env.pop()
 				}
+				if MaxAlloc > 0 && walkTooLarge(v[2].(string), x, args) {
+					err = &allocLimitError{}
+					break loop
+				}
 				w := v[0].(func(any, []any) any)(x, args)
 				if e, ok := w.(error); ok {
 					err = e
