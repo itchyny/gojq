@@ -2,7 +2,11 @@ package gojq
 
 import (
 	"context"
+	"encoding/json"
+	"math"
+	"math/big"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +20,8 @@ func TestMaxAllocBoundsSharedReferences(t *testing.T) {
 
 	nested := strings.Repeat("{a:.,b:.}|", 60)
 	arrays := strings.Repeat("[.,.]|", 60)
+	empties := "[]|" + arrays
+	longKey := "({(\"x\"*1000000):1} | " + strings.Repeat("[.,.]|", 16) + ".)"
 	numbers := "[range(200000)] as $x | "
 
 	for _, src := range []string{
@@ -48,6 +54,16 @@ func TestMaxAllocBoundsSharedReferences(t *testing.T) {
 		arrays + "@csv",
 		arrays + "@sh",
 		arrays + "join(\",\")",
+		empties + "flatten",
+		empties + "flatten(100)",
+		nested + "delpaths([[.],[{a:.a,b:.b}]])",
+		nested + ". as $x | {} | delpaths([[$x],[{a:$x.a,b:$x.b}]])",
+		nested + "[.] | getpath([[{a:.[0].a,b:.[0].b}]])",
+		nested + "[.] | .[[{a:.[0].a,b:.[0].b}]]",
+		nested + "[.] | path(getpath([[{a:.[0].a,b:.[0].b}]]))",
+		nested + "[.] | getpath([[{a:.[0].a,b:.[0].b}]]) |= 1",
+		numbers + "$x | getpath([[range(100000)|0]])",
+		longKey + " == " + longKey,
 		numbers + "$x | contains([range(200000)|.+0.5])",
 		numbers + "$x - [range(200000)|.+0.5]",
 		numbers + "$x | indices([range(100000)|0])",
@@ -86,4 +102,58 @@ func TestMaxAllocBoundsSharedReferences(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The limit must surface as an error, also outside of a running iterator.
+func TestMaxAllocDoesNotPanic(t *testing.T) {
+	defer func(n int64) { MaxAlloc = n }(MaxAlloc)
+	MaxAlloc = 4 << 20
+
+	digits := strings.Repeat("9", 400000)
+	for _, src := range []string{digits, "-" + digits, ".[" + digits + "]", "{a:" + digits + "}"} {
+		q, err := Parse(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Compile(q); err == nil {
+			t.Errorf("%.10s: expected a compile error", src)
+		}
+	}
+
+	n := json.Number("-" + digits)
+	if i, ok := ToInt(n); !ok || i != math.MinInt {
+		t.Errorf("ToInt: %d, %t", i, ok)
+	}
+	if f, ok := ToFloat64(n); !ok || !math.IsInf(f, -1) {
+		t.Errorf("ToFloat64: %f, %t", f, ok)
+	}
+
+	bi, _ := new(big.Int).SetString(digits, 10)
+	x, y := map[string]any{}, map[string]any{}
+	for i := range 300000 {
+		x[strconv.Itoa(i)], y[strconv.Itoa(i)] = i, i
+	}
+	for _, v := range []any{bi, x} {
+		q, err := Parse(".a.b, .[0]")
+		if err != nil {
+			t.Fatal(err)
+		}
+		iter := q.Run(v)
+		for {
+			v, ok := iter.Next()
+			if !ok {
+				break
+			}
+			if err, ok := v.(error); ok {
+				_ = err.Error()
+			}
+		}
+	}
+
+	defer func() {
+		if _, ok := recover().(*allocLimitError); !ok {
+			t.Error("Compare: expected the limit error")
+		}
+	}()
+	Compare(x, y)
 }

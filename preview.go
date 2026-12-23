@@ -39,7 +39,9 @@ func jsonLimitedMarshal(v any, n int) (bs []byte) {
 	w := &limitedWriter{buf: make([]byte, n)}
 	defer func() {
 		if r := recover(); r != nil {
-			if _, ok := r.(limitExceeded); !ok {
+			switch r.(type) {
+			case limitExceeded, *allocLimitError: // keep the prefix
+			default:
 				panic(r)
 			}
 		}

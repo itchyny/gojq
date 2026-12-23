@@ -32,6 +32,10 @@ func ToInt(v any) (int, bool) {
 		}
 		return math.MinInt, true
 	case json.Number:
+		if tooManyDigits(v) {
+			f, _ := v.Float64() // infinity when out of range
+			return floatToInt(f), true
+		}
 		return ToInt(parseNumber(v))
 	default:
 		return 0, false
@@ -54,6 +58,10 @@ func ToFloat64(v any) (float64, bool) {
 	case *big.Int:
 		return bigToFloat(v), true
 	case json.Number:
+		if tooManyDigits(v) {
+			f, _ := v.Float64() // infinity when out of range
+			return f, true
+		}
 		return ToFloat64(parseNumber(v))
 	default:
 		return 0.0, false
@@ -81,13 +89,18 @@ func bigToFloat(x *big.Int) float64 {
 	return f
 }
 
+// tooManyDigits reports whether v must not be converted to *big.Int. Decimal
+// conversion uses superlinear scratch inside math/big, so reject by digit count
+// (at most 19 decimal digits per 64-bit word).
+func tooManyDigits(v json.Number) bool {
+	return MaxAlloc > 0 && len(v) > 20 && (int64(len(v))+18)/19 > MaxAlloc/384
+}
+
 func parseNumber(v json.Number) any {
 	if i, err := v.Int64(); err == nil && math.MinInt <= i && i <= math.MaxInt {
 		return int(i)
 	}
-	// Decimal conversion uses superlinear scratch inside math/big, so reject by
-	// digit count before SetString (at most 19 decimal digits per 64-bit word).
-	if MaxAlloc > 0 && len(v) > 20 && (int64(len(v))+18)/19 > MaxAlloc/384 {
+	if tooManyDigits(v) {
 		panic(&allocLimitError{})
 	}
 	if strings.ContainsAny(v.String(), ".eE") {

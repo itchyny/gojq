@@ -1195,6 +1195,10 @@ func funcIndex2(_, v, x any) any {
 		case nil:
 			return nil
 		case []any:
+			// Checked here since getpath and path expressions get here as well.
+			if MaxAlloc > 0 && walkTooLarge("indices", v, []any{x}) {
+				return &allocLimitError{}
+			}
 			return indices(v, x)
 		default:
 			return &expectedArrayError{v}
@@ -1806,6 +1810,9 @@ func delpaths(v, p any, a allocator) any {
 	}
 	if len(paths) == 0 {
 		return v
+	}
+	if limit := MaxAlloc / 16; MaxAlloc > 0 && walkSize(paths, limit) > limit {
+		return &allocLimitError{}
 	}
 	// Sorts the paths to delete ancestor before descendant paths. For example,
 	//   jq -n '{a: 1, b: 2} | delpaths([["a", "b"], ["a"]])' #=> {"b": 2}.

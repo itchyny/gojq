@@ -61,6 +61,9 @@ func compareDepth(l, r any, depth int) int {
 			return cmp.Compare(len(l), len(r))
 		},
 		func(l, r map[string]any) int {
+			if arrayTooLarge(len(l)) || arrayTooLarge(len(r)) {
+				panic(&allocLimitError{})
+			}
 			lk, rk := funcKeys(l), funcKeys(r)
 			if cmp := compareDepth(lk, rk, depth+1); cmp != 0 {
 				return cmp
