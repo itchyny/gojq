@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"runtime"
-	"runtime/debug"
+	runtimedebug "runtime/debug"
 	"strings"
 	"testing"
 	"time"
@@ -61,7 +61,7 @@ func FuzzMeteredRun(f *testing.F) {
 		defer func() {
 			if recovered := recover(); recovered != nil {
 				t.Errorf("panic outside evaluator for program %q and input %q: %v\n%s",
-					program, rawInput, recovered, debug.Stack())
+					program, rawInput, recovered, runtimedebug.Stack())
 			}
 		}()
 
@@ -153,7 +153,7 @@ func drainFuzzRun(ctx context.Context, code *Code, input any, resultc chan<- fuz
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			result.recovered = recovered
-			result.stack = debug.Stack()
+			result.stack = runtimedebug.Stack()
 		}
 		resultc <- result
 	}()
