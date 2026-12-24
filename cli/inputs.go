@@ -4,7 +4,9 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"strings"
 
@@ -92,6 +94,11 @@ func (i *jsonInputIter) Next() (any, bool) {
 		if err == io.EOF {
 			i.err = err
 			return nil, false
+		}
+		var pe *fs.PathError
+		if errors.As(err, &pe) { // failed to read, not to parse
+			i.err = pe
+			return i.err, true
 		}
 		var offset *int64
 		var line *int
@@ -302,6 +309,11 @@ func (i *yamlInputIter) Next() (any, bool) {
 		if err == io.EOF {
 			i.err = err
 			return nil, false
+		}
+		var pe *fs.PathError
+		if errors.As(err, &pe) { // failed to read, not to parse
+			i.err = pe
+			return i.err, true
 		}
 		i.err = &yamlParseError{i.fname, i.ir.getContents(nil, nil), err}
 		return i.err, true

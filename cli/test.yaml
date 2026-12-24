@@ -9245,6 +9245,30 @@
     ]
   error: 'open testdata/6.json:'
 
+- name: json file read error
+  args:
+    - -c
+    - '.'
+    - 'testdata'
+    - 'testdata/1.json'
+  expected: |
+    {"foo":10}
+  error: 'read testdata:'
+
+- name: stream option with file read error
+  args:
+    - --stream
+    - '.'
+    - 'testdata'
+  error: 'read testdata:'
+
+- name: yaml input option with file read error
+  args:
+    - --yaml-input
+    - '.'
+    - 'testdata'
+  error: 'read testdata:'
+
 - name: module directory option
   args:
     - -c
