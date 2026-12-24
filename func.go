@@ -1639,8 +1639,16 @@ func delpaths(v, p any, a allocator) any {
 		}
 		w, err := update(u, path, empty, a)
 		if err != nil {
-			// The error refers to the values filled by the preceding paths.
-			deleteEmpty(u, a)
+			// The error may refer to the values filled by the preceding paths, so
+			// retry with the original value unless it was updated in place.
+			switch v.(type) {
+			case map[string]any, []any:
+				if a.allocated(v) {
+					deleteEmpty(u, a)
+				} else {
+					_, err = update(v, path, empty, allocator{})
+				}
+			}
 			return &func1WrapError{"delpaths", v, p, err}
 		}
 		u = w
