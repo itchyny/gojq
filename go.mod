@@ -4,7 +4,7 @@ go 1.24.0
 
 require (
 	github.com/google/go-cmp v0.7.0
-	github.com/itchyny/go-yaml v0.0.0-20261030110000-18a91f8189a6
+	github.com/itchyny/go-yaml v0.0.0-20261224000000-afe27545c775
 	github.com/itchyny/timefmt-go v0.1.9
 	github.com/mattn/go-isatty v0.0.24
 	github.com/mattn/go-runewidth v0.0.31

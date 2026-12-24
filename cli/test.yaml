@@ -8733,6 +8733,20 @@
     ---
     128
 
+- name: yaml output option with large numbers
+  args:
+    - --yaml-output
+    - '., . + 1 | ., [.]'
+  input: '4722366482869645213696'
+  expected: |
+    4722366482869645213696
+    ---
+    - 4722366482869645213696
+    ---
+    4722366482869645213697
+    ---
+    - 4722366482869645213697
+
 - name: yaml input and output option
   args:
     - --yaml-input
