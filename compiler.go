@@ -731,22 +731,36 @@ func (c *compiler) compileIf(e *If) error {
 
 func (c *compiler) compileTry(e *Try) error {
 	c.appendCodeInfo(e)
+	return c.compileTryBody(func() error {
+		defer c.newScopeDepth()()
+		return c.compileQuery(e.Body)
+	}, e.Catch)
+}
+
+func (c *compiler) compileTryLast() error {
+	last := c.codes[len(c.codes)-1]
+	c.codes = c.codes[:len(c.codes)-1]
+	return c.compileTryBody(func() error {
+		c.append(last)
+		return nil
+	}, nil)
+}
+
+func (c *compiler) compileTryBody(body func() error, catch *Query) error {
 	setforktrybegin := c.lazy(func() *code {
 		return &code{op: opforktrybegin, v: len(c.codes)}
 	})
-	f := c.newScopeDepth()
-	if err := c.compileQuery(e.Body); err != nil {
+	if err := body(); err != nil {
 		return err
 	}
-	f()
 	c.append(&code{op: opforktryend})
 	defer c.lazy(func() *code {
 		return &code{op: opjump, v: len(c.codes)}
 	})()
 	setforktrybegin()
-	if e.Catch != nil {
+	if catch != nil {
 		defer c.newScopeDepth()()
-		return c.compileQuery(e.Catch)
+		return c.compileQuery(catch)
 	}
 	c.append(&code{op: opbacktrack})
 	return nil
@@ -1576,6 +1590,14 @@ func (c *compiler) compileTermSuffix(e *Term, s *Suffix) error {
 		return nil
 	} else if s.Optional {
 		if len(e.SuffixList) > 0 {
+			if x := e.SuffixList[len(e.SuffixList)-1].Index; x != nil && x.toIndexKey() == nil {
+				// no need to clone (ref: compileTerm)
+				e.SuffixList = e.SuffixList[:len(e.SuffixList)-1]
+				if err := c.compileIndex(e, x); err != nil {
+					return err
+				}
+				return c.compileTryLast()
+			}
 			if u := e.SuffixList[len(e.SuffixList)-1].toTerm(); u != nil {
 				// no need to clone (ref: compileTerm)
 				e.SuffixList = e.SuffixList[:len(e.SuffixList)-1]
@@ -1584,6 +1606,11 @@ func (c *compiler) compileTermSuffix(e *Term, s *Suffix) error {
 				}
 				e = u
 			}
+		} else if e.Type == TermTypeIndex && e.Index.toIndexKey() == nil {
+			if err := c.compileIndex(&Term{Type: TermTypeIdentity}, e.Index); err != nil {
+				return err
+			}
+			return c.compileTryLast()
 		}
 		return c.compileTry(&Try{Body: &Query{Term: e}})
 	} else {
