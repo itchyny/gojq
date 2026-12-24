@@ -178,6 +178,7 @@ type filesInputIter struct {
 	stdin   io.Reader
 	iter    inputIter
 	file    io.Reader
+	fname   string
 	err     error
 }
 
@@ -216,6 +217,7 @@ func (i *filesInputIter) Next() (any, bool) {
 				i.iter.Close()
 			}
 			i.iter = i.newIter(i.file, fname)
+			i.fname = fname
 		}
 		if v, ok := i.iter.Next(); ok {
 			return v, ok
@@ -239,10 +241,7 @@ func (i *filesInputIter) Close() error {
 }
 
 func (i *filesInputIter) Name() string {
-	if i.iter != nil {
-		return i.iter.Name()
-	}
-	return ""
+	return i.fname
 }
 
 type rawInputIter struct {
