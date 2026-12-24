@@ -5386,6 +5386,34 @@
   error: |
     delpaths([[0],[-1,"x"]]) cannot be applied to [1]: expected an object but got: number (1)
 
+- name: delpaths function error after deleting sibling paths
+  args:
+    - -c
+    - 'try delpaths([[0],["a"]]) catch ., try delpaths([[1,"a"],[1,{"start":0,"end":1}]]) catch .,
+      try delpaths([[0],[{"start":0,"end":2},"a"]]) catch ., .'
+  input: '[1,{"a":2}]'
+  expected: |
+    "delpaths([[0],[\"a\"]]) cannot be applied to [1,{\"a\":2}]: expected an object but got: array ([1,{\"a\":2}])"
+    "delpaths([[1,\"a\"],[1,{\"end\":1,\"sta ...]) cannot be applied to [1,{\"a\":2}]: expected an array but got: object ({\"a\":2})"
+    "delpaths([[0],[{\"end\":2,\"start\":0} ...]) cannot be applied to [1,{\"a\":2}]: expected an object but got: array ([1,{\"a\":2}])"
+    [1,{"a":2}]
+
+- name: delpaths function error against scalar values
+  args:
+    - -c
+    - 'try delpaths([["a"]]) catch .'
+  input: '5 null'
+  expected: |
+    "delpaths([[\"a\"]]) cannot be applied to 5: expected an object but got: number (5)"
+    null
+
+- name: update-assignment operator error after deleting sibling paths
+  args:
+    - '(.a,.b[0],.b) |= if type == "number" then empty else 5 end'
+  input: '{"a":1,"b":[1]}'
+  error: |
+    delpaths([["a"],["b",0]]) cannot be applied to {"b":5}: expected an array but got: number (5)
+
 - name: getpath function
   args:
     - -c
