@@ -841,6 +841,22 @@
     "５"
     null
 
+- name: string indexing with mixed rune widths
+  args:
+    - '.[-5,-4,-3,-2,-1,0,1,2,3,4]'
+  input: '"aé日😀"'
+  expected: |
+    null
+    "a"
+    "é"
+    "日"
+    "😀"
+    "a"
+    "é"
+    "日"
+    "😀"
+    null
+
 - name: string slicing
   args:
     - '.[3:], .[:3], .[2:4], .[-4:-2], .[1.5:3.5]'
