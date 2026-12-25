@@ -2010,7 +2010,13 @@ func funcMktime(v any) any {
 }
 
 func timeToEpoch(t time.Time) float64 {
-	return float64(t.Unix()) + float64(t.Nanosecond())/1e9
+	sec := t.Unix()
+	if sec == -1 {
+		// Just before the epoch, adding a fraction close to 1 to -1 loses
+		// precision. Combine the seconds and nanoseconds before converting.
+		return float64(t.UnixNano()) / 1e9
+	}
+	return float64(sec) + float64(t.Nanosecond())/1e9
 }
 
 func funcStrftime(v, x any) any {

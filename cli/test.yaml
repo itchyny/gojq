@@ -6484,6 +6484,18 @@
   expected: |
     2026-01-01T00:00:59.123456Z
 
+- name: mktime just before the Unix epoch
+  args:
+    - 'gmtime | mktime'
+  input: '-1 -0.1 -0.000002 -1e-9 0 1e-9'
+  expected: |
+    -1
+    -0.1
+    -0.000002
+    -1e-9
+    0
+    1e-9
+
 - name: mktime after subtracting fractional seconds
   args:
     - 'gmtime | .[5] -= 0.5 | mktime'
