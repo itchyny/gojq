@@ -8549,6 +8549,62 @@
     [["c"],3]
     [["c"]]
 
+- name: stream option with invalid literal
+  args:
+    - --stream
+    - -c
+    - '.'
+  input: |
+    {
+      "a": 1,
+      "b": [
+        2,
+        tru
+      ]
+    }
+  expected: |
+    [["a"],1]
+    [["b",0],2]
+  error: |
+    invalid json: <stdin>:5
+        5 |     tru
+                   ^  invalid character '\n' in literal true (expecting 'e')
+
+- name: stream option with invalid literal after multiple values
+  args:
+    - --stream
+    - -c
+    - '.'
+  input: |
+    1
+
+    "2"
+      nil 3
+  expected: |
+    [[],1]
+    [[],"2"]
+  error: |
+    invalid json: <stdin>:4
+        4 |   nil 3
+               ^  invalid character 'i' in literal null (expecting 'u')
+
+- name: stream option with missing comma
+  args:
+    - --stream
+    - -c
+    - '.'
+  input: |
+    [
+      1
+      2
+    ]
+  expected: |
+    [[0],1]
+  error: |
+    invalid json: <stdin>:3
+        3 |   2
+              ^  invalid character '2' after array element
+
 - name: stream option with unterminated input after a comma
   args:
     - -c

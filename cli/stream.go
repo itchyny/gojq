@@ -42,6 +42,9 @@ func (s *jsonStream) next() (any, error) {
 			if err == io.EOF && s.states[len(s.states)-1] != jsonStateTopValue {
 				err = io.ErrUnexpectedEOF
 			}
+			if err, ok := err.(*json.SyntaxError); ok {
+				err.Offset = s.errorOffset(err)
+			}
 			return nil, err
 		}
 		d, ok := token.(json.Delim)
@@ -103,6 +106,18 @@ func (s *jsonStream) next() (any, error) {
 			}
 		}
 	}
+}
+
+// Before Go 1.27, [json.Decoder.Token] does not count the bytes outside scalar
+// values in the offset of a syntax error, so scan the unread input again.
+func (s *jsonStream) errorOffset(err *json.SyntaxError) int64 {
+	var v any
+	offset := int64(1)
+	if e, ok := json.NewDecoder(s.dec.Buffered()).Decode(&v).(*json.SyntaxError); ok &&
+		e.Error() == err.Error() {
+		offset = e.Offset
+	}
+	return max(err.Offset, s.dec.InputOffset()+offset)
 }
 
 func (s *jsonStream) copyPath() []any {
