@@ -1268,7 +1268,7 @@ func (c *compiler) funcBuiltins(any, []any) any {
 	for i, x := range xs {
 		ys[i] = x.name + "/" + strconv.Itoa(x.arity)
 	}
-	return ys
+	return slices.Compact(ys)
 }
 
 func (c *compiler) funcInput(any, []any) any {

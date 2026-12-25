@@ -575,6 +575,36 @@ func TestWithFunctionMultipleArities(t *testing.T) {
 	}
 }
 
+func TestBuiltinsWithCustomFunctions(t *testing.T) {
+	query, err := gojq.Parse(`builtins | map(select(startswith("add/")))`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := func(any, []any) any { return nil }
+	for _, tc := range []struct {
+		name     string
+		option   gojq.CompilerOption
+		expected []any
+	}{
+		{"native builtin", gojq.WithFunction("add", 0, 0, f), []any{"add/0", "add/1"}},
+		{"jq builtin", gojq.WithFunction("add", 1, 1, f), []any{"add/0", "add/1"}},
+		{"new arity", gojq.WithFunction("add", 2, 2, f), []any{"add/0", "add/1", "add/2"}},
+		{"iterator", gojq.WithIterFunction("add", 0, 2, func(any, []any) gojq.Iter {
+			return gojq.NewIter[any]()
+		}), []any{"add/0", "add/1", "add/2"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			code, err := gojq.Compile(query, tc.option)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, ok := code.Run(nil).Next(); !ok || !reflect.DeepEqual(got, tc.expected) {
+				t.Errorf("expected: %v, got: %v", tc.expected, got)
+			}
+		})
+	}
+}
+
 type valueError struct {
 	v any
 }
