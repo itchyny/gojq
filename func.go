@@ -1065,12 +1065,13 @@ func index(vs []any, i int) any {
 }
 
 func indexString(s string, i int) any {
-	l := len([]rune(s))
+	l := utf8.RuneCountInString(s)
 	i = clampIndex(i, -1, l)
 	if 0 <= i && i < l {
-		for _, r := range s {
+		for j := range s {
 			if i--; i < 0 {
-				return string(r)
+				_, size := utf8.DecodeRuneInString(s[j:])
+				return s[j : j+size]
 			}
 		}
 	}

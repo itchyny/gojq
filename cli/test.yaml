@@ -2681,6 +2681,16 @@
   expected: |
     "@ABC XYZ[] `ABC XYZ{} Αα"
 
+- name: string index on binary strings
+  args:
+    - '@urid | (.[0], .[1], .[-1], .[3]) | @uri'
+  input: '"%FFA%80"'
+  expected: |
+    "%FF"
+    "A"
+    "%80"
+    "null"
+
 - name: walk function
   args:
     - -c
