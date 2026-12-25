@@ -504,6 +504,25 @@ func BenchmarkRun(b *testing.B) {
 	}
 }
 
+func BenchmarkStringIndex(b *testing.B) {
+	input := strings.Repeat("ab日😀", 4096)
+	for _, src := range []string{".[0]", ".[-1]", ".[8192]"} {
+		b.Run(src, func(b *testing.B) {
+			query, err := gojq.Parse(src)
+			if err != nil {
+				b.Fatal(err)
+			}
+			code, err := gojq.Compile(query)
+			if err != nil {
+				b.Fatal(err)
+			}
+			for b.Loop() {
+				code.Run(input).Next()
+			}
+		})
+	}
+}
+
 func BenchmarkMatch(b *testing.B) {
 	query, err := gojq.Parse(`[match("<"; "g")]`)
 	if err != nil {

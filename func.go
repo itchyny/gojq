@@ -1078,9 +1078,18 @@ func index(vs []any, i int) any {
 }
 
 func indexString(s string, i int) any {
-	l := len([]rune(s))
-	i = clampIndex(i, -1, l)
-	if 0 <= i && i < l {
+	if i >= len(s) || i < -len(s) {
+		return nil
+	}
+	if i < 0 {
+		for len(s) > 0 {
+			r, size := utf8.DecodeLastRuneInString(s)
+			if i++; i == 0 {
+				return string(r)
+			}
+			s = s[:len(s)-size]
+		}
+	} else {
 		for _, r := range s {
 			if i--; i < 0 {
 				return string(r)
