@@ -9245,6 +9245,41 @@
     ]
   error: 'open testdata/6.json:'
 
+- name: directory argument
+  args:
+    - '.'
+    - 'testdata'
+    - 'testdata/1.json'
+  expected: |
+    {
+      "foo": 10
+    }
+  error: 'read testdata:'
+
+- name: directory argument with stream option
+  args:
+    - -c
+    - --stream
+    - '.'
+    - 'testdata'
+    - 'testdata/1.json'
+  expected: |
+    [["foo"],10]
+    [["foo"]]
+  error: 'read testdata:'
+
+- name: directory argument with yaml input option
+  args:
+    - --yaml-input
+    - '.'
+    - 'testdata'
+    - 'testdata/1.json'
+  expected: |
+    {
+      "foo": 10
+    }
+  error: 'read testdata:'
+
 - name: module directory option
   args:
     - -c

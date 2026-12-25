@@ -17,16 +17,25 @@ type inputReader struct {
 	io.Reader
 	rs  io.ReadSeeker
 	buf *bytes.Buffer
+	err error
 }
 
 func newInputReader(r io.Reader) *inputReader {
 	if r, ok := r.(io.ReadSeeker); ok {
 		if _, err := r.Seek(0, io.SeekCurrent); err == nil {
-			return &inputReader{r, r, nil}
+			return &inputReader{r, r, nil, nil}
 		}
 	}
 	var buf bytes.Buffer // do not use strings.Builder because we need to Reset
-	return &inputReader{io.TeeReader(r, &buf), nil, &buf}
+	return &inputReader{io.TeeReader(r, &buf), nil, &buf, nil}
+}
+
+func (ir *inputReader) Read(p []byte) (int, error) {
+	n, err := ir.Reader.Read(p)
+	if err != nil && err != io.EOF {
+		ir.err = err
+	}
+	return n, err
 }
 
 func (ir *inputReader) getContents(offset *int64, line *int) string {
@@ -92,6 +101,10 @@ func (i *jsonInputIter) Next() (any, bool) {
 		if err == io.EOF {
 			i.err = err
 			return nil, false
+		}
+		if i.ir.err != nil {
+			i.err = i.ir.err
+			return i.err, true
 		}
 		var offset *int64
 		var line *int
@@ -302,6 +315,10 @@ func (i *yamlInputIter) Next() (any, bool) {
 		if err == io.EOF {
 			i.err = err
 			return nil, false
+		}
+		if i.ir.err != nil {
+			i.err = i.ir.err
+			return i.err, true
 		}
 		i.err = &yamlParseError{i.fname, i.ir.getContents(nil, nil), err}
 		return i.err, true
