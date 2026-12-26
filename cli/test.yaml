@@ -5110,6 +5110,14 @@
     [{},false,false]
     [[],false,false]
 
+- name: isfinite and isinfinite with large integers
+  args:
+    - -nc
+    - '("1" + "0" * 309 | fromjson) as $n | [$n, -$n, $n + 1, infinite] | map([isfinite, isinfinite]), (map(finites) | length)'
+  expected: |
+    [[true,false],[true,false],[true,false],[false,true]]
+    3
+
 - name: finites function
   args:
     - 'nan, infinite, -infinite | ., -., 1/. | finites'

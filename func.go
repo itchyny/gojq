@@ -1506,12 +1506,23 @@ func funcInfinite(any) any {
 }
 
 func funcIsfinite(v any) any {
-	x, ok := ToFloat64(v)
-	return ok && !math.IsInf(x, 0) && !math.IsNaN(x)
+	switch v := v.(type) {
+	case int, *big.Int:
+		return true
+	case float64:
+		return !math.IsInf(v, 0) && !math.IsNaN(v)
+	case json.Number:
+		return funcIsfinite(parseNumber(v))
+	default:
+		return false
+	}
 }
 
 func funcIsinfinite(v any) any {
-	x, ok := ToFloat64(v)
+	if n, ok := v.(json.Number); ok {
+		v = parseNumber(n)
+	}
+	x, ok := v.(float64)
 	return ok && math.IsInf(x, 0)
 }
 
