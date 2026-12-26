@@ -1134,45 +1134,66 @@ func slice(vs []any, e, s any) any {
 }
 
 func sliceString(v string, e, s any) any {
-	var start, end int
-	l := len([]rune(v))
+	start, end := 0, len(v)
+	var ok bool
 	if s != nil {
-		if i, ok := toIntFloor(s); ok {
-			start = clampIndex(i, 0, l)
-		} else {
+		if start, ok = toIntFloor(s); !ok {
 			return &stringIndexNotNumberError{s}
 		}
 	}
 	if e != nil {
-		if i, ok := toIntCeil(e); ok {
-			end = clampIndex(i, start, l)
-		} else {
+		if end, ok = toIntCeil(e); !ok {
 			return &stringIndexNotNumberError{e}
 		}
-	} else {
-		end = l
 	}
-	if start < l {
-		for i := range v {
-			if start--; start < 0 {
-				start = i
-				break
-			}
+	// For large negative indices, counting once and scanning forwards
+	// avoids decoding most of the string backwards.
+	if min(start, end) < -len(v)/utf8.UTFMax {
+		n := len([]rune(v))
+		start = clampIndex(start, 0, n)
+		end = clampIndex(end, start, n)
+		if end == n {
+			end = len(v)
 		}
-	} else {
-		start = len(v)
 	}
-	if end < l {
-		for i := range v {
-			if end--; end < 0 {
-				end = i
-				break
-			}
+	switch {
+	case start >= 0 && end >= 0:
+		v = v[stringOffset(v, start):]
+		return v[:stringOffset(v, max(0, end-start))]
+	case start < 0 && end < 0:
+		if start >= end {
+			return ""
 		}
-	} else {
-		end = len(v)
+		v = v[:stringOffset(v, end)]
+		return v[stringOffset(v, start-end):]
 	}
-	return v[start:end]
+	start, end = stringOffset(v, start), stringOffset(v, end)
+	return v[start:max(start, end)]
+}
+
+// stringOffset converts a rune index to a clamped byte offset, counting
+// negative indices from the end without first scanning the entire string.
+func stringOffset(s string, i int) int {
+	if i >= len(s) {
+		return len(s)
+	}
+	if i == 0 {
+		return 0
+	}
+	if i < 0 {
+		for ; i < 0 && len(s) > 0; i++ {
+			_, size := utf8.DecodeLastRuneInString(s)
+			s = s[:len(s)-size]
+		}
+		return len(s)
+	}
+	for j := range s {
+		if i == 0 {
+			return j
+		}
+		i--
+	}
+	return len(s)
 }
 
 func clampIndex(i, minimum, maximum int) int {

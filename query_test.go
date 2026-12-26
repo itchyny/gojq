@@ -506,7 +506,7 @@ func BenchmarkRun(b *testing.B) {
 
 func BenchmarkStringIndex(b *testing.B) {
 	input := strings.Repeat("ab日😀", 4096)
-	for _, src := range []string{".[0]", ".[-1]", ".[8192]"} {
+	for _, src := range []string{".[0]", ".[-1]", ".[8192]", ".[:8]", ".[-8:]", ".[8192:8200]"} {
 		b.Run(src, func(b *testing.B) {
 			query, err := gojq.Parse(src)
 			if err != nil {
