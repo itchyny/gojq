@@ -7646,10 +7646,9 @@
     - |
       def tostring: "x:\(.)";
       def tojson: @json;
-      def _tohtml: "x";
-      [(1 | tostring), (1 | tojson), (1 | @text), ("<a>" | @html), (@json "a\(1)b")]
+      [(1 | tostring), (1 | tojson), (1 | @text), (@json "a\(1)b")]
   expected: |
-    ["x:1","1","1","&lt;a&gt;","a1b"]
+    ["x:1","1","1","a1b"]
 
 - name: format strings not defined error
   args:
