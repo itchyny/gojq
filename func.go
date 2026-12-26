@@ -910,11 +910,11 @@ func funcFormat(v, x any) any {
 		return &func0TypeError{"format", x}
 	}
 	format := "@" + s
-	f := formatToFunc(format)
-	if f == nil {
+	name := formatToFunc(format)
+	if name == "" {
 		return &formatNotFoundError{format}
 	}
-	return internalFuncs[f.Name].callback(v, nil)
+	return internalFuncs[name].callback(v, nil)
 }
 
 var htmlEscaper = strings.NewReplacer(
