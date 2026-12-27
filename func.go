@@ -549,8 +549,15 @@ func funcContains(v, x any) any {
 			return true
 		},
 		func(l, r any) any {
-			if l == r {
-				return true
+			switch l := l.(type) {
+			case nil:
+				if r == nil {
+					return true
+				}
+			case bool:
+				if r, ok := r.(bool); ok {
+					return l == r
+				}
 			}
 			return &func1TypeError{"contains", l, r}
 		},

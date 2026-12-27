@@ -2205,6 +2205,8 @@
   expected: |
     [null,null,true]
     [false,false,true]
+    [false,true,false]
+    [true,false,false]
     [true,true,true]
     [[],[],true]
     [[],[3,4],false]
