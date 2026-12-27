@@ -4163,6 +4163,15 @@
   expected: |
     1
 
+- name: duplicate label names with break of outer label after inner label
+  args:
+    - -c
+    - '[label $x | (., break $x, .) | label $x | (. + 1, break $x)], [label $x | (label $x | ., break $x), . + 1, break $x, .]'
+  input: '1'
+  expected: |
+    [2]
+    [1,2]
+
 - name: invalid label name
   args:
     - 'label foo | .'
