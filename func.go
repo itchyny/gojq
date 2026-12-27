@@ -200,6 +200,7 @@ func init() {
 		"strftime":       argFunc1(funcStrftime),
 		"strflocaltime":  argFunc1(funcStrflocaltime),
 		"strptime":       argFunc1(funcStrptime),
+		"fromdate":       argFunc0(funcFromdate),
 		"now":            argFunc0(funcNow),
 		"_match":         argFunc3(nil),
 		"_splits":        argFunc3(nil),
@@ -2064,6 +2065,18 @@ func funcStrptime(v, x any) any {
 		return &func1WrapError{"strptime", v, x, err}
 	}
 	return timeToArray(t.UTC())
+}
+
+func funcFromdate(v any) any {
+	s, ok := v.(string)
+	if !ok {
+		return &func0TypeError{"fromdate", v}
+	}
+	t, ok := parseISO8601(s)
+	if !ok {
+		return &func0WrapError{"fromdate", v, &timeISO8601Error{}}
+	}
+	return timeToEpoch(t)
 }
 
 func arrayToTime(a []any, loc *time.Location) (time.Time, error) {

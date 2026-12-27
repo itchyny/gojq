@@ -233,6 +233,12 @@ func (*timeEpochError) Error() string {
 	return "number of seconds is out of range"
 }
 
+type timeISO8601Error struct{}
+
+func (*timeISO8601Error) Error() string {
+	return "invalid ISO 8601 datetime"
+}
+
 type timeNumberError struct{}
 
 func (*timeNumberError) Error() string {
