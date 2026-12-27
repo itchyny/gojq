@@ -4174,7 +4174,7 @@
     [2]
     [1,2]
 
-- name: label with identity in arguments
+- name: label with identity body
   args:
     - -c
     - '[(label $x | .) + 1, (label $x | .) * (label $y | .)]'
