@@ -721,6 +721,25 @@ func TestWithIterFunction(t *testing.T) {
 	}
 }
 
+func TestWithIterFunctionArgs(t *testing.T) {
+	query, err := gojq.Parse("[f(1; 2) | . + 1]")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := gojq.Compile(query,
+		gojq.WithIterFunction("f", 2, 2, func(_ any, xs []any) gojq.Iter {
+			return gojq.NewIter(xs...)
+		}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := []any{2, 3}
+	if got, ok := code.Run(nil).Next(); !ok || !reflect.DeepEqual(got, expected) {
+		t.Errorf("expected: %v, got: %v", expected, got)
+	}
+}
+
 func TestWithIterFunctionError(t *testing.T) {
 	query, err := gojq.Parse("range(3) * (f, 0), f")
 	if err != nil {
