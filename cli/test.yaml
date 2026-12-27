@@ -4174,6 +4174,14 @@
     [2]
     [1,2]
 
+- name: label with identity in arguments
+  args:
+    - -c
+    - '[(label $x | .) + 1, (label $x | .) * (label $y | .)]'
+  input: '3'
+  expected: |
+    [4,9]
+
 - name: invalid label name
   args:
     - 'label foo | .'
