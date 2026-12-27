@@ -1,6 +1,9 @@
 package gojq
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // CompilerOption is a compiler option.
 type CompilerOption func(*compiler)
@@ -52,7 +55,7 @@ func WithFunction(name string, minarity, maxarity int, f func(any, []any) any) C
 func WithIterFunction(name string, minarity, maxarity int, f func(any, []any) Iter) CompilerOption {
 	return withFunction(name, minarity, maxarity, true,
 		func(v any, args []any) any {
-			return f(v, args)
+			return f(v, slices.Clone(args))
 		},
 	)
 }
