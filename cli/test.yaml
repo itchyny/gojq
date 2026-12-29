@@ -9558,6 +9558,53 @@
   expected: |
     [42,43]
 
+- name: module not exposing functions of the imported module
+  args:
+    - -L
+    - 'testdata'
+    - 'include "5"; foo::i'
+  input: '0'
+  error: 'compile error: function not defined: foo::i/0'
+  exit_code: 3
+
+- name: module not exposing functions of the included module
+  args:
+    - -L
+    - 'testdata'
+    - 'include "4"; h'
+  input: '0'
+  error: 'compile error: function not defined: h/0'
+  exit_code: 3
+
+- name: module importing another module with the same alias name as the query
+  args:
+    - -c
+    - -L
+    - 'testdata'
+    - 'import "23" as x; include "19"; [x::f, f]'
+  input: '0'
+  expected: |
+    [1,42]
+
+- name: module using a built-in function redefined by another module
+  args:
+    - -c
+    - -L
+    - 'testdata'
+    - 'include "23"; import "24" as x; [x::g, not]'
+  input: '0'
+  expected: |
+    [false,2]
+
+- name: module using a function defined by another module
+  args:
+    - -L
+    - 'testdata'
+    - 'include "23"; import "25" as x; x::g'
+  input: '0'
+  error: 'compile error: function not defined: f/0'
+  exit_code: 3
+
 - name: empty module
   args:
     - -L

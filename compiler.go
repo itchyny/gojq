@@ -207,23 +207,28 @@ func (c *compiler) compileModule(q *Query, alias string) error {
 		scope.depth--
 		scope.variables = scope.variables[:l]
 	}(len(scope.variables))
-	if alias != "" {
-		defer func(l int) {
-			for _, f := range scope.funcs[l:] {
-				f.name = alias + "::" + f.name
-			}
-		}(len(scope.funcs))
-	}
+	// Hide the functions defined so far from the module, and expose only the
+	// functions defined by the module itself, not by the modules it imports.
+	funcs := scope.funcs
+	scope.funcs = nil
 	for _, i := range q.Imports {
 		if err := c.compileImport(i); err != nil {
 			return err
 		}
 	}
+	l := len(scope.funcs)
 	for _, fd := range q.FuncDefs {
 		if err := c.compileFuncDef(fd, false); err != nil {
 			return err
 		}
 	}
+	for _, f := range scope.funcs[l:] {
+		if alias != "" {
+			f.name = alias + "::" + f.name
+		}
+		funcs = append(funcs, f)
+	}
+	scope.funcs = funcs
 	return nil
 }
 
