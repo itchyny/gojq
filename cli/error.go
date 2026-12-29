@@ -87,13 +87,13 @@ func (err *queryParseError) Error() string {
 	if errors.As(err.err, &e) {
 		offset = e.Offset - len(e.Token) + 1
 	}
-	linestr, line, column := getLineByOffset(err.contents, offset)
+	linestr, line, padding := getLineByOffset(err.contents, offset)
 	if err.fname != "<arg>" || containsNewline(err.contents) {
 		return fmt.Sprintf("invalid query: %s:%d\n%s  %s",
-			err.fname, line, formatLineInfo(linestr, line, column), err.err)
+			err.fname, line, formatLineInfo(linestr, line, padding), err.err)
 	}
-	return fmt.Sprintf("invalid query: %s\n    %s\n    %*c  %s",
-		err.contents, linestr, column+1, '^', err.err)
+	return fmt.Sprintf("invalid query: %s\n    %s\n    %s^  %s",
+		err.contents, linestr, padding, err.err)
 }
 
 func (*queryParseError) ExitCode() int {
@@ -115,13 +115,13 @@ func (err *jsonParseError) Error() string {
 	} else if e, ok := err.err.(*jsonTrailingValueError); ok {
 		offset = e.offset
 	}
-	linestr, line, column := getLineByOffset(err.contents, offset)
+	linestr, line, padding := getLineByOffset(err.contents, offset)
 	if line += err.line; line > 1 {
 		return fmt.Sprintf("invalid json: %s:%d\n%s  %s",
-			err.fname, line, formatLineInfo(linestr, line, column), err.err)
+			err.fname, line, formatLineInfo(linestr, line, padding), err.err)
 	}
-	return fmt.Sprintf("invalid json: %s\n    %s\n    %*c  %s",
-		err.fname, linestr, column+1, '^', err.err)
+	return fmt.Sprintf("invalid json: %s\n    %s\n    %s^  %s",
+		err.fname, linestr, padding, err.err)
 }
 
 type jsonTrailingValueError struct {
@@ -149,9 +149,9 @@ func (err *yamlParseError) Error() string {
 		}
 		index, message = markIndex(err.contents, mark), le.Message
 	}
-	linestr, line, column := getLineByOffset(err.contents, index+1)
+	linestr, line, padding := getLineByOffset(err.contents, index+1)
 	return fmt.Sprintf("invalid yaml: %s:%d\n%s  %s",
-		err.fname, line, formatLineInfo(linestr, line, column), message)
+		err.fname, line, formatLineInfo(linestr, line, padding), message)
 }
 
 func markIndex(contents string, mark yaml.Mark) int {
@@ -170,7 +170,7 @@ func markIndex(contents string, mark yaml.Mark) int {
 	return i
 }
 
-func getLineByOffset(str string, offset int) (linestr string, line, column int) {
+func getLineByOffset(str string, offset int) (linestr string, line int, padding string) {
 	for str, start := range stringLines(str) {
 		line++
 		linestr = str
@@ -191,7 +191,12 @@ func getLineByOffset(str string, offset int) (linestr string, line, column int) 
 	} else {
 		offset = len(linestr)
 	}
-	column = runewidth.StringWidth(linestr[:offset])
+	// Preserve tabs so the terminal uses the same tab stops on both lines.
+	parts := strings.Split(linestr[:offset], "\t")
+	for i, part := range parts {
+		parts[i] = strings.Repeat(" ", runewidth.StringWidth(part))
+	}
+	padding = strings.Join(parts, "\t")
 	return
 }
 
@@ -235,9 +240,9 @@ func trimLastInvalidRune(s string) string {
 	return s
 }
 
-func formatLineInfo(linestr string, line, column int) string {
+func formatLineInfo(linestr string, line int, padding string) string {
 	l := strconv.Itoa(line)
-	return fmt.Sprintf("    %s | %s\n    %*c", l, linestr, column+len(l)+4, '^')
+	return fmt.Sprintf("    %s | %s\n    %s%s^", l, linestr, strings.Repeat(" ", len(l)+3), padding)
 }
 
 // Faster than strings.ContainsAny(str, "\r\n").

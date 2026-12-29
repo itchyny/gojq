@@ -9079,6 +9079,12 @@
             ^  unexpected token "["
   exit_code: 3
 
+- name: invalid query with a tab
+  args:
+    - ".\t| ]"
+  error: "invalid query: .\t| ]\n    .\t| ]\n     \t  ^  unexpected token \"]\"\n"
+  exit_code: 3
+
 - name: invalid multiple line query
   args:
     - |
@@ -9177,6 +9183,10 @@
     invalid json: <stdin>:2
         2 |   "１２３４５" 100
                            ^  invalid character '1' after object key
+
+- name: invalid json with tabs and multibyte characters
+  input: "{\n\t\"名\":\t?}"
+  error: "invalid json: <stdin>:2\n    2 | \t\"名\":\t?}\n        \t     \t^  invalid character '?' looking for beginning of value\n"
 
 - name: invalid json string literal
   input: |

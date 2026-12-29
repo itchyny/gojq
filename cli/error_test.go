@@ -164,12 +164,13 @@ func TestGetLineByOffset(t *testing.T) {
 			name = tc.str
 		}
 		t.Run(fmt.Sprintf("%q,%d", name, tc.offset), func(t *testing.T) {
-			linestr, line, column := getLineByOffset(tc.str, tc.offset)
-			if linestr != tc.linestr || line != tc.line || column != tc.column {
+			linestr, line, padding := getLineByOffset(tc.str, tc.offset)
+			want := strings.Repeat(" ", tc.column)
+			if linestr != tc.linestr || line != tc.line || padding != want {
 				t.Errorf("getLineByOffset(%q, %d):\n"+
-					"     got: %q, %d, %d\n"+
-					"expected: %q, %d, %d", tc.str, tc.offset,
-					linestr, line, column, tc.linestr, tc.line, tc.column)
+					"     got: %q, %d, %q\n"+
+					"expected: %q, %d, %q", tc.str, tc.offset,
+					linestr, line, padding, tc.linestr, tc.line, want)
 			}
 		})
 	}
