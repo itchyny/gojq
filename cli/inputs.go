@@ -15,19 +15,20 @@ import (
 
 type inputReader struct {
 	io.Reader
-	rs  io.ReadSeeker
-	buf *bytes.Buffer
-	err error
+	rs    io.ReadSeeker
+	start int64
+	buf   *bytes.Buffer
+	err   error
 }
 
 func newInputReader(r io.Reader) *inputReader {
 	if r, ok := r.(io.ReadSeeker); ok {
-		if _, err := r.Seek(0, io.SeekCurrent); err == nil {
-			return &inputReader{r, r, nil, nil}
+		if pos, err := r.Seek(0, io.SeekCurrent); err == nil {
+			return &inputReader{Reader: r, rs: r, start: pos}
 		}
 	}
 	var buf bytes.Buffer // do not use strings.Builder because we need to Reset
-	return &inputReader{io.TeeReader(r, &buf), nil, &buf, nil}
+	return &inputReader{Reader: io.TeeReader(r, &buf), buf: &buf}
 }
 
 func (ir *inputReader) Read(p []byte) (int, error) {
@@ -45,7 +46,7 @@ func (ir *inputReader) getContents(offset *int64, line *int) string {
 	if current, err := ir.rs.Seek(0, io.SeekCurrent); err == nil {
 		defer ir.rs.Seek(current, io.SeekStart)
 	}
-	_, _ = ir.rs.Seek(0, io.SeekStart)
+	_, _ = ir.rs.Seek(ir.start, io.SeekStart)
 	const bufSize = 16 * 1024
 	var buf bytes.Buffer // do not use strings.Builder because we need to Reset
 	for offset != nil && *offset > bufSize*3/4 {
@@ -113,6 +114,7 @@ func (i *jsonInputIter) Next() (any, bool) {
 			offset, line = &e.Offset, &i.line
 		} else if err == io.ErrUnexpectedEOF && i.ir.rs != nil {
 			if pos, err := i.ir.rs.Seek(0, io.SeekEnd); err == nil {
+				pos -= i.ir.start
 				offset, line = &pos, &i.line
 			}
 		}

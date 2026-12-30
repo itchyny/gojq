@@ -141,6 +141,32 @@ func TestJSONInputIter(t *testing.T) {
 	}
 }
 
+func TestInputErrorAfterSeek(t *testing.T) {
+	prefix := strings.Repeat("header\n", 3000)
+	for _, tc := range []struct {
+		name    string
+		newIter func(io.Reader, string) inputIter
+		input   string
+	}{
+		{"json", newJSONInputIter, "[1,]"},
+		{"unexpected EOF", newJSONInputIter, "["},
+		{"stream", newStreamInputIter, "["},
+		{"yaml", newYAMLInputIter, "["},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := strings.NewReader(prefix + "\n" + tc.input)
+			if _, err := r.Seek(int64(len(prefix)), io.SeekStart); err != nil {
+				t.Fatal(err)
+			}
+			v, _ := tc.newIter(r, "<stdin>").Next()
+			want := "\n    2 | " + tc.input + "\n"
+			if err, ok := v.(error); !ok || !strings.Contains(err.Error(), want) {
+				t.Errorf("got %v, want error line %q", v, want)
+			}
+		})
+	}
+}
+
 func TestJSONInputIterRetainsBufferedInput(t *testing.T) {
 	largeValue := `"` + strings.Repeat("a", 20*1024) + `"`
 	readError := func(iter inputIter) error {
