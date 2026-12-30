@@ -9031,6 +9031,50 @@
   expected: |
     {"named":{},"positional":["1","2","3"]}
 
+- name: source query from stdin
+  args:
+    - -f
+    - '-'
+    - testdata/1.json
+  input: '.foo'
+  expected: |
+    10
+
+- name: source query from stdin with null input
+  args:
+    - -c
+    - -n
+    - -f
+    - '-'
+    - --args
+    - 1
+    - 2
+  input: '$ARGS.positional, [inputs]'
+  expected: |
+    ["1","2"]
+    []
+
+- name: source query from stdin without input file
+  args:
+    - -f
+    - '-'
+    - '-'
+  input: '.'
+  error: |
+    specify an input file or use -n when reading the query from stdin
+
+- name: invalid query from stdin
+  args:
+    - -n
+    - -f
+    - '-'
+  input: '1 +'
+  error: |
+    invalid query: <stdin>:1
+        1 | 1 +
+               ^  unexpected EOF
+  exit_code: 3
+
 - name: invalid query
   args:
     - '>abc'

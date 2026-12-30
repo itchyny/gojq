@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"runtime"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -69,7 +70,7 @@ type flagopts struct {
 	InputStream   bool              `long:"stream" description:"parse input in stream fashion"`
 	InputYAML     bool              `long:"yaml-input" description:"read input as YAML format"`
 	InputSlurp    bool              `short:"s" long:"slurp" description:"read all inputs into an array"`
-	FromFile      bool              `short:"f" long:"from-file" description:"load query from file"`
+	FromFile      bool              `short:"f" long:"from-file" description:"load query from file (- for stdin)"`
 	ModulePaths   []string          `short:"L" long:"library-path" args:"dir" description:"directory to search modules from"`
 	Arg           map[string]string `long:"arg" args:"name value" description:"set a string value to a variable"`
 	ArgJSON       map[string]string `long:"argjson" args:"name value" description:"set a JSON value to a variable"`
@@ -213,11 +214,21 @@ Usage:
 		if len(args) == 0 {
 			return errors.New("expected a query file for flag `-f'")
 		}
-		src, err := os.ReadFile(args[0])
+		var src []byte
+		if fname = args[0]; fname == "-" {
+			if !opts.InputNull && !slices.ContainsFunc(args[1:],
+				func(arg string) bool { return arg != "-" }) {
+				return errors.New("specify an input file or use -n when reading the query from stdin")
+			}
+			src, err = io.ReadAll(cli.inStream)
+			fname = "<stdin>"
+		} else {
+			src, err = os.ReadFile(fname)
+		}
 		if err != nil {
 			return err
 		}
-		arg, args, fname = string(src), args[1:], args[0]
+		arg, args = string(src), args[1:]
 	} else if len(args) == 0 {
 		arg = "."
 	} else {
