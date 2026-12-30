@@ -7576,6 +7576,14 @@
   expected: |
     "x[&quot;&lt;&gt;&quot;]x[&quot;&lt;&gt;&quot;,&quot;&lt;&gt;&quot;]x&lt;&gt;x"
 
+- name: format strings @html with null character
+  args:
+    - '@html'
+  input: |
+    "foo\u0000bar"
+  expected: |
+    "foo\\0bar"
+
 - name: format strings @uri
   args:
     - '@uri'

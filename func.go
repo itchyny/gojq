@@ -930,6 +930,7 @@ var htmlEscaper = strings.NewReplacer(
 	`&`, "&amp;",
 	`'`, "&apos;",
 	`"`, "&quot;",
+	"\x00", `\0`,
 )
 
 func funcToHTML(v any) any {
