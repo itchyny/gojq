@@ -9785,6 +9785,90 @@
     - '.'
   error: "invalid json: $foo\n    \n    ^  unexpected EOF\n"
 
+- name: argyaml and yamlfile with raw input
+  args:
+    - -Rc
+    - --argyaml
+    - tags
+    - '[a, b]'
+    - --yamlfile
+    - place
+    - testdata/5.yaml
+    - '{input: ., $tags, city: $place.city, count: $ARGS.named.place.count}'
+  input: 'hello'
+  expected: |
+    {"city":"Toronto","count":2,"input":"hello","tags":["a","b"]}
+
+- name: argyaml with duplicate named arguments
+  args:
+    - -nc
+    - --arg
+    - x
+    - '1'
+    - --argyaml
+    - x
+    - '2'
+    - --argyaml
+    - y
+    - 'null'
+    - --yamlfile
+    - y
+    - testdata/missing.yaml
+    - '$ARGS.named'
+  expected: |
+    {"x":"1","y":null}
+
+- name: argyaml option without a document
+  args:
+    - --argyaml
+    - foo
+    - '# comment'
+    - '$foo'
+  error: |
+    invalid yaml: $foo: expected a document
+
+- name: argyaml option invalid second document
+  args:
+    - --argyaml
+    - foo
+    - |
+      v: 1
+      ---
+      bad: ]
+    - '$foo'
+  error: |
+    invalid yaml: $foo:3
+        3 | bad: ]
+                 ^  did not find expected node content
+
+- name: yamlfile option with multiple documents
+  args:
+    - --yamlfile
+    - foo
+    - testdata/1.yaml
+    - '$foo'
+  error: |
+    invalid yaml: testdata/1.yaml: unexpected second document
+
+- name: yamlfile option invalid yaml error
+  args:
+    - --yamlfile
+    - foo
+    - testdata/2.yaml
+    - '$foo'
+  error: |
+    invalid yaml: testdata/2.yaml:5
+        5 |   a: b: c
+                  ^  mapping values are not allowed in this context
+
+- name: yamlfile option invalid file error
+  args:
+    - --yamlfile
+    - foo
+    - testdata/missing.yaml
+    - '$foo'
+  error: 'open testdata/missing.yaml:'
+
 - name: slurpfile option
   args:
     - --slurpfile
@@ -10063,6 +10147,36 @@
   input: '0'
   expected: |
     {"named":{},"positional":["1","2",1,2,"1","2",1,2]}
+
+- name: yamlargs with jsonargs and args
+  args:
+    - -nc
+    - '$ARGS.positional'
+    - --yamlargs
+    - 'a: 1'
+    - --jsonargs
+    - '2'
+    - --args
+    - '3'
+    - --yamlargs
+    - 'null'
+    - '[true, false]'
+    - --jsonargs
+    - '4'
+  expected: |
+    [{"a":1},2,"3",null,[true,false],4]
+
+- name: yamlargs option with multiple documents
+  args:
+    - -n
+    - '$ARGS.positional'
+    - --yamlargs
+    - |
+      first
+      ---
+      second
+  error: |
+    invalid yaml: --yamlargs: unexpected second document
 
 - name: exit status option with null result
   args:
