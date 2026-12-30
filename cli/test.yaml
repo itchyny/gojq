@@ -3629,6 +3629,15 @@
   expected: |
     [5,5,false,3,3,[null,false],null,false]
 
+- name: alternative operator with variable followed by constant
+  args:
+    - -c
+    - '{a: (. as $x | (1 // $x) | 2)}, map_values(. as $x | (1 // $x) | null)'
+  input: '{"a":1}'
+  expected: |
+    {"a":2}
+    {"a":null}
+
 - name: optional operator with alternative operator
   args:
     - '.a ?// 1'
