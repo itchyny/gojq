@@ -575,6 +575,28 @@ func TestWithFunctionMultipleArities(t *testing.T) {
 	}
 }
 
+func TestPathWithCustomFunctions(t *testing.T) {
+	query, err := gojq.Parse(`[path(getpath.a), path(_index.b), path(_slice.c), path(getpath(["d"]))]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	identity := func(v any, _ []any) any { return v }
+	code, err := gojq.Compile(query,
+		gojq.WithFunction("getpath", 0, 0, identity),
+		gojq.WithFunction("_index", 0, 0, identity),
+		gojq.WithIterFunction("_slice", 0, 0, func(v any, _ []any) gojq.Iter {
+			return gojq.NewIter(v)
+		}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := []any{[]any{"a"}, []any{"b"}, []any{"c"}, []any{"d"}}
+	if got, ok := code.Run(nil).Next(); !ok || !reflect.DeepEqual(got, expected) {
+		t.Errorf("expected: %v, got: %v", expected, got)
+	}
+}
+
 func TestBuiltinsWithCustomFunctions(t *testing.T) {
 	query, err := gojq.Parse(`builtins | map(select(startswith("add/")))`)
 	if err != nil {
