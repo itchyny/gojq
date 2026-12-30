@@ -857,6 +857,21 @@
     "😀"
     null
 
+- name: string indexing on binary string
+  args:
+    - '@urid | .[-6,-5,-1,0,1,2,4,5,6] | if . then @uri end'
+  input: '"%FFA%80%E3%81%82%E3"'
+  expected: |
+    null
+    "%FF"
+    "%E3"
+    "%FF"
+    "A"
+    "%80"
+    "%E3"
+    null
+    null
+
 - name: string slicing
   args:
     - '.[3:], .[:3], .[2:4], .[-4:-2], .[1.5:3.5]'

@@ -1091,17 +1091,19 @@ func indexString(s string, i int) any {
 	}
 	if i < 0 {
 		for len(s) > 0 {
-			r, size := utf8.DecodeLastRuneInString(s)
+			_, size := utf8.DecodeLastRuneInString(s)
 			if i++; i == 0 {
-				return string(r)
+				return s[len(s)-size:]
 			}
 			s = s[:len(s)-size]
 		}
 	} else {
-		for _, r := range s {
+		for len(s) > 0 {
+			_, size := utf8.DecodeRuneInString(s)
 			if i--; i < 0 {
-				return string(r)
+				return s[:size]
 			}
+			s = s[size:]
 		}
 	}
 	return nil
