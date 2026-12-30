@@ -8,7 +8,6 @@ import (
 	"os"
 	"runtime"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/mattn/go-isatty"
@@ -222,7 +221,7 @@ Usage:
 	} else if len(args) == 0 {
 		arg = "."
 	} else {
-		arg, args, fname = strings.TrimRightFunc(args[0], unicode.IsSpace), args[1:], "<arg>"
+		arg, args, fname = strings.TrimRight(args[0], " \t\n\r"), args[1:], "<arg>"
 	}
 	if opts.ExitStatus {
 		cli.exitCodeError = &exitCodeError{exitCodeNoValueErr}

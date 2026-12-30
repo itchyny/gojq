@@ -9103,6 +9103,13 @@
                        ^  unexpected token "}"
   exit_code: 3
 
+- name: invalid query with trailing form feed
+  args:
+    - "1\f"
+  input: '{}'
+  error: "invalid query: 1\f\n    1\f\n     ^  unexpected token \"\\f\"\n"
+  exit_code: 3
+
 - name: invalid multiple line query in file
   args:
     - -f
