@@ -276,6 +276,57 @@ func TestCodeCompile_OptimizeJumps(t *testing.T) {
 	}
 }
 
+func TestCodeCompile_OptimizeCodeOpsJumpTarget(t *testing.T) {
+	testCases := []struct {
+		query    string
+		input    any
+		expected []any
+	}{
+		{
+			`map_values(. as $x | (1 // $x) | null)`,
+			map[string]any{"a": 2},
+			[]any{map[string]any{"a": nil}},
+		},
+		{
+			`map_values(. as $x | (false // $x) | 3)`,
+			map[string]any{"a": 2},
+			[]any{map[string]any{"a": 3}},
+		},
+		{
+			`map_values(. as $x | (empty // $x) | null)`,
+			map[string]any{"a": 2},
+			[]any{map[string]any{"a": nil}},
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.query, func(t *testing.T) {
+			query, err := gojq.Parse(tc.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			code, err := gojq.Compile(query)
+			if err != nil {
+				t.Fatal(err)
+			}
+			iter := code.Run(tc.input)
+			got := []any{}
+			for {
+				v, ok := iter.Next()
+				if !ok {
+					break
+				}
+				if err, ok := v.(error); ok {
+					t.Fatal(err)
+				}
+				got = append(got, v)
+			}
+			if !reflect.DeepEqual(got, tc.expected) {
+				t.Errorf("expected: %v, got: %v", tc.expected, got)
+			}
+		})
+	}
+}
+
 func TestParseErrorTokenOffset(t *testing.T) {
 	testCases := []struct {
 		src    string

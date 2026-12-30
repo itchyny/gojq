@@ -1130,7 +1130,7 @@ func (c *compiler) compileAssign() {
 		&code{op: opcallpc},
 		&code{op: opload, v: w},
 		&code{op: oppathend},
-		&code{op: opstore, v: q}, //                as $q (.;
+		&code{op: opstore, v: q}, //                as $q (.; 
 		&code{op: opload, v: a},  //                  setpath($q; $x)
 		&code{op: opload, v: x},
 		&code{op: opload, v: q},
@@ -1169,7 +1169,7 @@ func (c *compiler) compileModify() {
 		&code{op: opcallpc},
 		&code{op: opload, v: v},
 		&code{op: oppathend},
-		&code{op: opstore, v: p},                // as $p (.;
+		&code{op: opstore, v: p},                // as $p (.; 
 		&code{op: opforklabel, v: l},            // label $l |
 		&code{op: opload, v: v},                 //
 		&code{op: opfork, v: len(c.codes) + 37}, // [L2]
@@ -1210,8 +1210,8 @@ func (c *compiler) compileLast() {
 	v, g, x := [2]int{scope.id, 0}, [2]int{scope.id, 1}, [2]int{scope.id, 2}
 	c.appends(
 		&code{op: opscope, v: [3]int{scope.id, 3, 1}},
-		&code{op: opstore, v: v},
-		&code{op: opstore, v: g},
+		&code{op: opstore, v: v}, //                $v = .
+		&code{op: opstore, v: g}, //                $g
 		&code{op: oppush, v: true}, //              $x = true
 		&code{op: opstore, v: x},
 		&code{op: opload, v: v},
@@ -1769,25 +1769,47 @@ L:
 }
 
 func (c *compiler) optimizeCodeOps() {
-	for i, next := len(c.codes)-1, (*code)(nil); i >= 0; i-- {
-		code := c.codes[i]
+	// Replacing a pair of instructions is only safe when control cannot jump
+	// directly to either of them, because entering at next would skip the push
+	// on code while next itself (now oppush or opnop) would not pop the value.
+	targets := make(map[int]bool)
+	for i, code := range c.codes {
 		switch code.op {
-		case oppush, opdup, opload:
-			switch next.op {
-			case oppop:
-				code.op = opnop
-				next.op = opnop
-			case opconst:
-				code.op = opnop
-				next.op = oppush
+		case opjump, opjumpifnot, opfork, opforkalt, opforktrybegin, opcallrec, oppushpc:
+			targets[code.v.(int)] = true
+		case opcall:
+			if j, ok := code.v.(int); ok {
+				targets[j] = true
 			}
+		case opforktryend, opiter, opforklabel:
+			// These push their own pc to the fork stack, resuming there on backtrack.
+			targets[i] = true
+		}
+	}
+	for i := len(c.codes) - 2; i >= 0; i-- {
+		code, next := c.codes[i], c.codes[i+1]
+		if !targets[i] && !targets[i+1] {
+			switch code.op {
+			case oppush, opdup, opload:
+				switch next.op {
+				case oppop:
+					code.op = opnop
+					next.op = opnop
+					continue
+				case opconst:
+					code.op = opnop
+					next.op = oppush
+					continue
+				}
+			}
+		}
+		switch code.op {
 		case opjump, opjumpifnot:
 			if j := code.v.(int); j-1 == i {
 				code.op = opnop
-			} else if next = c.codes[j]; next.op == opjump {
-				code.v = next.v
+			} else if n := c.codes[j]; n.op == opjump {
+				code.v = n.v
 			}
 		}
-		next = code
 	}
 }
