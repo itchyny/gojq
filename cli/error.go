@@ -191,6 +191,8 @@ func getLineByOffset(str string, offset int) (linestr string, line, column int) 
 	} else {
 		offset = len(linestr)
 	}
+	offset += strings.Count(linestr[:offset], "\t")
+	linestr = strings.ReplaceAll(linestr, "\t", "  ")
 	column = runewidth.StringWidth(linestr[:offset])
 	return
 }

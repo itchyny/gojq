@@ -9096,6 +9096,26 @@
             ^  unexpected token "["
   exit_code: 3
 
+- name: invalid query with tabs
+  args:
+    - "[1,\t\"１\"\t}]"
+  input: '{}'
+  error: |
+    invalid query: [1,	"１"	}]
+        [1,  "１"  }]
+                   ^  unexpected token "}"
+  exit_code: 3
+
+- name: invalid query with tabs in multiple lines
+  args:
+    - "[\n1,\t\"１\"\t}]"
+  input: '{}'
+  error: |
+    invalid query: <arg>:2
+        2 | 1,  "１"  }]
+                      ^  unexpected token "}"
+  exit_code: 3
+
 - name: invalid multiple line query
   args:
     - |
@@ -9211,6 +9231,20 @@
     invalid json: <stdin>:2
         2 |   "１２３４５" 100
                            ^  invalid character '1' after object key
+
+- name: invalid json invalid character with tabs
+  input: "[0,\t\"１\"\t?]"
+  error: |
+    invalid json: <stdin>
+        [0,  "１"  ?]
+                   ^  invalid character '?' after array element
+
+- name: invalid json invalid character with tabs in multiple lines
+  input: "[\n0,\t\"１\"\t?]"
+  error: |
+    invalid json: <stdin>:2
+        2 | 0,  "１"  ?]
+                      ^  invalid character '?' after array element
 
 - name: invalid json string literal
   input: |
