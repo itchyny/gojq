@@ -6628,6 +6628,29 @@
     "mktime cannot be applied to [9223372036854775807,0,1]: number is out of range"
     "mktime cannot be applied to [\"x\",0,1]: expected an array of 8 numbers"
 
+- name: date functions with overflowing numbers in the array
+  args:
+    - -n
+    - '[[1e18,0,1], [-1e18,0,1], [3e11,0,1], [2001,1e18,1], [2001,0,1e18], [2001,0,1,9e18], [2001,0,1,0,9e18], [2001,0,1,0,0,9.223372036e18]] | .[] | try mktime catch "error"'
+  expected: |
+    "error"
+    "error"
+    "error"
+    "error"
+    "error"
+    "error"
+    "error"
+    "error"
+
+- name: strftime function with overflowing datetime
+  args:
+    - -n
+    - 'try ([1e18,0,1] | todate) catch ., ([2001,0,1000000] | todate), ([2001,-13,400,25,61,61] | todate)'
+  expected: |
+    "strftime(\"%Y-%m-%dT%H:%M:%SZ\") cannot be applied to [1000000000000000000,0,1]: number is out of range"
+    "4738-11-28T00:00:00Z"
+    "2001-01-04T02:02:01Z"
+
 - name: strftime function with out of range datetime
   args:
     - -n

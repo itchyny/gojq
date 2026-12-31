@@ -2085,8 +2085,17 @@ func arrayToTime(a []any, loc *time.Location) (time.Time, error) {
 			*p, _ = ToInt(a[i])
 		}
 	}
-	return time.Date(year, time.Month(month+1), day,
-		hour, minute, second, nanosecond, loc), nil
+	t = time.Date(year, time.Month(month+1), day,
+		hour, minute, second, nanosecond, loc)
+	// time.Date silently wraps around on overflow, so compare the result with
+	// an estimate of the Unix time (365.2425 days a year on average).
+	estimate := (float64(year)-1970)*31556952 + float64(month)*2629746 +
+		(float64(day)-1)*86400 + float64(hour)*3600 +
+		float64(minute)*60 + float64(second)
+	if math.Abs(float64(t.Unix())-estimate) > 1<<62 {
+		return time.Time{}, &timeNumberError{}
+	}
+	return t, nil
 }
 
 func funcNow(any) any {
