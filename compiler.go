@@ -595,6 +595,17 @@ func (c *compiler) compilePatterns(patterns []*Pattern, body func() error) error
 	return body()
 }
 
+func (c *compiler) compileLoopPatterns(patterns []*Pattern, body func() error) error {
+	if len(patterns) == 1 && patterns[0].Name != "" {
+		return c.compilePatterns(patterns, body)
+	}
+	c.append(&code{op: opexpbegin})
+	return c.compilePatterns(patterns, func() error {
+		c.append(&code{op: opexpend})
+		return body()
+	})
+}
+
 func (c *compiler) pushPatternVariables(vs [][2]int, p *Pattern) [][2]int {
 	if p.Name != "" {
 		if v := c.pushVariable(p.Name); !slices.Contains(vs, v) {
@@ -788,7 +799,7 @@ func (c *compiler) compileReduce(e *Reduce) error {
 	if err := c.compileQuery(e.Query); err != nil {
 		return err
 	}
-	if err := c.compilePatterns(e.Patterns, func() error {
+	if err := c.compileLoopPatterns(e.Patterns, func() error {
 		c.append(&code{op: opload, v: v})
 		f := c.newScopeDepth()
 		if err := c.compileQuery(e.Update); err != nil {
@@ -821,7 +832,7 @@ func (c *compiler) compileForeach(e *Foreach) error {
 	if err := c.compileQuery(e.Query); err != nil {
 		return err
 	}
-	return c.compilePatterns(e.Patterns, func() error {
+	return c.compileLoopPatterns(e.Patterns, func() error {
 		c.append(&code{op: opload, v: v})
 		f := c.newScopeDepth()
 		if err := c.compileQuery(e.Update); err != nil {

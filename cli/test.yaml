@@ -6233,6 +6233,38 @@
   expected: |
     {"a":null,"b":"b","c":"b"}
 
+- name: path function and reduce with destructuring
+  args:
+    - -c
+    - '[path(reduce ({"k":"a"}, {"k":"b"}) as {$k} (.; .)), path(reduce ([1], {"k":2}) as [$k] ?// {$k} (.; .))]'
+  input: '{"a":1,"b":2}'
+  expected: |
+    [[],[]]
+
+- name: path function and foreach with destructuring
+  args:
+    - -c
+    - '[path(foreach ({"k":"a"}) as {$k} (.; .[$k]; .)), path(foreach (["a"], {"k":"b"}) as [$k] ?// {$k} (.; .; .[$k]))]'
+  input: '{"a":1,"b":2}'
+  expected: |
+    [["a"],["a"],["b"]]
+
+- name: path function and foreach with destructuring in update
+  args:
+    - -c
+    - '[del(foreach ({"k":"a"}) as {$k} (.; .[$k]; .)), (foreach ({"k":"a"}) as {$k} (.; .[$k]; .) |= . + 10)]'
+  input: '{"a":1,"b":2}'
+  expected: |
+    [{"b":2},{"a":11,"b":2}]
+
+- name: path function and foreach with variable binding
+  args:
+    - -c
+    - 'path(foreach .a as $k (null; .; $k.k))'
+  input: '{"a":{"k":"x"},"x":42}'
+  expected: |
+    ["a","k"]
+
 - name: path function result
   args:
     - -c
@@ -6323,6 +6355,13 @@
   input: '[0]'
   error: |
     invalid path against: array ([])
+
+- name: path function error with foreach with destructuring
+  args:
+    - 'path(foreach .a as {$k} (null; .; $k))'
+  input: '{"a":{"k":"x"},"x":42}'
+  error: |
+    invalid path against: string ("x")
 
 - name: path function with function declaration
   args:
