@@ -70,7 +70,7 @@ func parseFlags(args []string, opts any) ([]string, error) {
 					if val.Kind() != reflect.Bool {
 						break
 					}
-				} else if !("A" <= opt && opt <= "Z" || "a" <= opt && opt <= "z") {
+				} else if opt != "=" && !("A" <= opt && opt <= "Z" || "a" <= opt && opt <= "z") {
 					skip = true
 					break
 				}

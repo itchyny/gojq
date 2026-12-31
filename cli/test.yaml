@@ -10458,6 +10458,14 @@
     unknown flag `q'
   exit_code: 2
 
+- name: invalid short option with value error
+  args:
+    - -r=true
+    - '.'
+  error: |
+    unknown flag `='
+  exit_code: 2
+
 - name: invalid long option error
   args:
     - --qqq
