@@ -1679,12 +1679,17 @@ func update(v any, path []any, n any, a allocator) (any, error) {
 	if len(path) == 0 {
 		return n, nil
 	}
+	// On deletion the update helpers use nil for null, so pass typed nil
+	// maps and slices as empty containers.
 	switch p := path[0].(type) {
 	case string:
 		switch v := v.(type) {
 		case nil:
 			return updateObject(nil, p, path[1:], n, a)
 		case map[string]any:
+			if v == nil && n == struct{}{} {
+				v = map[string]any{}
+			}
 			return updateObject(v, p, path[1:], n, a)
 		case struct{}:
 			return v, nil
@@ -1697,6 +1702,9 @@ func update(v any, path []any, n any, a allocator) (any, error) {
 		case nil:
 			return updateArrayIndex(nil, i, path[1:], n, a)
 		case []any:
+			if v == nil && n == struct{}{} {
+				v = []any{}
+			}
 			return updateArrayIndex(v, i, path[1:], n, a)
 		case struct{}:
 			return v, nil
@@ -1708,6 +1716,9 @@ func update(v any, path []any, n any, a allocator) (any, error) {
 		case nil:
 			return updateArraySlice(nil, p, path[1:], n, a)
 		case []any:
+			if v == nil && n == struct{}{} {
+				v = []any{}
+			}
 			return updateArraySlice(v, p, path[1:], n, a)
 		case struct{}:
 			return v, nil

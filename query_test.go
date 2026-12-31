@@ -359,6 +359,30 @@ func TestQueryRun_AddNilSlice(t *testing.T) {
 	}
 }
 
+func TestQueryRun_DelNilContainers(t *testing.T) {
+	for _, tc := range []struct {
+		src             string
+		input, expected any
+	}{
+		{"del(.x)", map[string]any(nil), map[string]any{}},
+		{"del(.[0])", []any(nil), []any{}},
+		{"del(.[-1])", []any(nil), []any{}},
+		{"del(.[1:])", []any(nil), []any{}},
+		{".items[0] |= empty", map[string]any{"items": []any(nil)}, map[string]any{"items": []any{}}},
+	} {
+		t.Run(tc.src, func(t *testing.T) {
+			query, err := gojq.Parse(tc.src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v, ok := query.Run(tc.input).Next()
+			if !ok || !reflect.DeepEqual(v, tc.expected) {
+				t.Errorf("expected: %#v, got: %#v", tc.expected, v)
+			}
+		})
+	}
+}
+
 func TestQueryRun_NonNilSlice(t *testing.T) {
 	for _, f := range []string{"keys", "map(.)", "to_entries", "arrays",
 		"reverse", "flatten", "sort", "sort_by(.)", "group_by(.)", "unique",
