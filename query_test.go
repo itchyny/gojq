@@ -422,6 +422,35 @@ func TestQueryRun_PathNilSliceMap(t *testing.T) {
 	}
 }
 
+func TestQueryRun_DeleteNilSliceMap(t *testing.T) {
+	testCases := []struct {
+		input    any
+		src      string
+		expected string
+	}{
+		{[]any(nil), "del(.[0])", "[]"},
+		{[]any(nil), "del(.[-1])", "[]"},
+		{[]any(nil), "del(.[0:2])", "[]"},
+		{[]any(nil), "delpaths([[0], [1, 2]])", "[]"},
+		{map[string]any(nil), "del(.x)", "{}"},
+		{map[string]any(nil), "del(.x.y)", "{}"},
+		{map[string]any{"x": []any(nil)}, "del(.x[0])", `{"x":[]}`},
+		{map[string]any{"x": map[string]any(nil)}, ".x.y |= empty", `{"x":{}}`},
+	}
+	for _, tc := range testCases {
+		t.Run(fmt.Sprintf("%#v | %s", tc.input, tc.src), func(t *testing.T) {
+			query, err := gojq.Parse(tc.src + " | tojson")
+			if err != nil {
+				t.Fatal(err)
+			}
+			v, ok := query.Run(tc.input).Next()
+			if !ok || v != tc.expected {
+				t.Errorf("expected: %#v, got: %#v", tc.expected, v)
+			}
+		})
+	}
+}
+
 func TestQueryRun_Race(t *testing.T) {
 	query, err := gojq.Parse("range(10)")
 	if err != nil {

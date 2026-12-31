@@ -5441,9 +5441,13 @@
 
 - name: delpaths function against null
   args:
-    - 'delpaths([["a"]]), delpaths([["a","b"]]), delpaths([[0]]), delpaths([[-1]]), delpaths([[{start:1,end:2}]])'
+    - 'delpaths([["a"]]), delpaths([["a","b"]]), delpaths([[0]]), delpaths([[-1]]), delpaths([[{start:1,end:2}]]),
+      delpaths([[{}]]), delpaths([[{start:"a",end:1}]]), delpaths([[true]])'
   input: 'null'
   expected: |
+    null
+    null
+    null
     null
     null
     null
@@ -8512,6 +8516,16 @@
   expected: |
     [null,false]
 
+- name: slurp option with empty input
+  args:
+    - -s
+    - -c
+    - '., del(.[0])'
+  input: ''
+  expected: |
+    []
+    []
+
 - name: slurp option with raw string input option
   args:
     - -s
@@ -10115,6 +10129,15 @@
     "1"
     "\"bar\""
     "{\"x\":1}"
+
+- name: $ARGS variable without positional arguments
+  args:
+    - -n
+    - -c
+    - '$ARGS.positional | ., del(.[0])'
+  expected: |
+    []
+    []
 
 - name: args option without argument
   args:
