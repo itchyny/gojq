@@ -786,7 +786,7 @@ func funcImplode(v any) any {
 		if f, ok := v.(float64); ok && math.IsNaN(f) {
 			return &func0TypeError{"implode", vs}
 		}
-		if r, ok := ToInt(v); ok {
+		if r, ok := toIntFloor(v); ok {
 			if 0 <= r && r <= utf8.MaxRune {
 				sb.WriteRune(rune(r))
 			} else {

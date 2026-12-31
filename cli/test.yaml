@@ -2596,6 +2596,19 @@
   input: '[-1,0,1114111,1114112]'
   expected: "\"\ufffd\\u0000\U0010ffff\ufffd\"\n"
 
+- name: implode function fractional code points
+  args:
+    - '-c'
+    - '(., map(. + 0)) | implode | explode'
+  input: |
+    [-0.5,-1e100,1e100,-0.0,1114111.9]
+    [-0.1,0.9,65.9,55296.5]
+  expected: |
+    [65533,65533,65533,0,1114111]
+    [65533,65533,65533,0,1114111]
+    [65533,0,65,65533]
+    [65533,0,65,65533]
+
 - name: implode function error
   args:
     - 'try implode catch .'
