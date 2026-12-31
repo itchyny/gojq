@@ -67,6 +67,20 @@ func (l *moduleLoader) LoadInitModules() ([]*Query, error) {
 }
 
 func (l *moduleLoader) LoadModuleWithMeta(name string, meta map[string]any) (*Query, error) {
+	return l.loadModule(name, meta, parseModule)
+}
+
+// loadModuleAsWritten loads a module without resolving the search paths of its
+// import statements. Used in compiler#funcModulemeta.
+func (l *moduleLoader) loadModuleAsWritten(name string) (*Query, error) {
+	return l.loadModule(name, nil, func(cnt, _ string) (*Query, error) {
+		return Parse(cnt)
+	})
+}
+
+func (l *moduleLoader) loadModule(
+	name string, meta map[string]any, parse func(cnt, dir string) (*Query, error),
+) (*Query, error) {
 	path, err := l.lookupModule(name, ".jq", meta)
 	if err != nil {
 		return nil, err
@@ -75,7 +89,7 @@ func (l *moduleLoader) LoadModuleWithMeta(name string, meta map[string]any) (*Qu
 	if err != nil {
 		return nil, err
 	}
-	q, err := parseModule(string(cnt), filepath.Dir(path))
+	q, err := parse(string(cnt), filepath.Dir(path))
 	if err != nil {
 		return nil, &queryParseError{path, string(cnt), err}
 	}

@@ -1309,7 +1309,11 @@ func (c *compiler) funcModulemeta(v any, _ []any) any {
 	}
 	var q *Query
 	var err error
-	if moduleLoader, ok := c.moduleLoader.(interface {
+	if moduleLoader, ok := c.moduleLoader.(*moduleLoader); ok {
+		if q, err = moduleLoader.loadModuleAsWritten(s); err != nil {
+			return err
+		}
+	} else if moduleLoader, ok := c.moduleLoader.(interface {
 		LoadModuleWithMeta(string, map[string]any) (*Query, error)
 	}); ok {
 		if q, err = moduleLoader.LoadModuleWithMeta(s, nil); err != nil {

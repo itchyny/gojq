@@ -9850,6 +9850,19 @@
     {"defs":[],"deps":[]}
     {"defs":["f/1"],"deps":[],"description":"This is a description","name":"sample-module","x":[[],{},{"y":10,"z":20}],"y":{"z":[128,"",false,true,null,[[]]]}}
 
+- name: modulemeta function with search paths
+  args:
+    - -c
+    - -L
+    - 'testdata'
+    - -L
+    - 'testdata/m2'
+    - '"22", "m2" | modulemeta | .deps'
+  input: 'null'
+  expected: |
+    [{"as":"x","is_data":false,"relpath":"m3","search":["./m2","./m3"]}]
+    [{"as":"x","is_data":false,"relpath":"m3","search":"./"},{"as":"x","is_data":true,"relpath":"m3","search":"./"}]
+
 - name: modulemeta function error
   args:
     - -c
