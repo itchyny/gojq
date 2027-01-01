@@ -10471,6 +10471,22 @@
     unknown flag `q'
   exit_code: 2
 
+- name: invalid short option error with argument
+  args:
+    - -r=true
+    - '.'
+  error: |
+    unknown flag `='
+  exit_code: 2
+
+- name: invalid short option error with argument in clumped options
+  args:
+    - -nr=true
+    - '.'
+  error: |
+    unknown flag `='
+  exit_code: 2
+
 - name: invalid long option error
   args:
     - --qqq
