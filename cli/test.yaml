@@ -8891,6 +8891,26 @@
         1 | {１２３: 4, １２３: 5}
                         ^  mapping key "１２３" already defined at line 1
 
+- name: yaml input option error with mixed line endings
+  args:
+    - --yaml-input
+    - '.'
+  input: "foo: 10\rbar: ]\nbaz:\n"
+  error: |
+    invalid yaml: <stdin>:2
+        2 | bar: ]
+                 ^  did not find expected node content
+
+- name: yaml input option error with carriage returns and multibyte characters
+  args:
+    - --yaml-input
+    - '.'
+  input: "日本語: 10\rbar: ]\r"
+  error: |
+    invalid yaml: <stdin>:2
+        2 | bar: ]
+                 ^  did not find expected node content
+
 - name: yaml input option multiple errors
   args:
     - --yaml-input
