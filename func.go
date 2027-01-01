@@ -578,7 +578,7 @@ func indices(vs, xs []any) any {
 		return rs
 	}
 	for i := range len(vs) - len(xs) + 1 {
-		if Compare(vs[i:i+len(xs)], xs) == 0 {
+		if slices.CompareFunc(vs[i:i+len(xs)], xs, Compare) == 0 {
 			rs = append(rs, i)
 		}
 	}
@@ -610,7 +610,7 @@ func funcIndex(v, x any) any {
 			return nil
 		}
 		for i := range len(vs) - len(xs) + 1 {
-			if Compare(vs[i:i+len(xs)], xs) == 0 {
+			if slices.CompareFunc(vs[i:i+len(xs)], xs, Compare) == 0 {
 				return i
 			}
 		}
@@ -632,7 +632,7 @@ func funcRindex(v, x any) any {
 			return nil
 		}
 		for i := len(vs) - len(xs); i >= 0; i-- {
-			if Compare(vs[i:i+len(xs)], xs) == 0 {
+			if slices.CompareFunc(vs[i:i+len(xs)], xs, Compare) == 0 {
 				return i
 			}
 		}
