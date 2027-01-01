@@ -67,6 +67,10 @@ func (l *moduleLoader) LoadInitModules() ([]*Query, error) {
 }
 
 func (l *moduleLoader) LoadModuleWithMeta(name string, meta map[string]any) (*Query, error) {
+	return l.loadModule(name, meta, true)
+}
+
+func (l *moduleLoader) loadModule(name string, meta map[string]any, resolve bool) (*Query, error) {
 	path, err := l.lookupModule(name, ".jq", meta)
 	if err != nil {
 		return nil, err
@@ -75,7 +79,12 @@ func (l *moduleLoader) LoadModuleWithMeta(name string, meta map[string]any) (*Qu
 	if err != nil {
 		return nil, err
 	}
-	q, err := parseModule(string(cnt), filepath.Dir(path))
+	var q *Query
+	if resolve {
+		q, err = parseModule(string(cnt), filepath.Dir(path))
+	} else {
+		q, err = Parse(string(cnt))
+	}
 	if err != nil {
 		return nil, &queryParseError{path, string(cnt), err}
 	}
