@@ -493,6 +493,9 @@ import "a" as a { search: "./" };
 import "b" as $b;
 include "c" { d: [] };
 .`,
+		`import "" as m; m::value`,
+		`import "" as $data; $data`,
+		`include ""; .`,
 		`. as [$a, {$b, c: $c, "d": $d, (.e): $e, $f: [$g]}] ?// $h | $a`,
 		`. as {"a\(.b)c": $d} | $d`,
 		`"a\(.b)c\("d\(.e)f")g", @base64 "a\(.b)c", @json`,
