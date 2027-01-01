@@ -1,4 +1,38 @@
 # Changelog
+## [v0.12.22](https://github.com/itchyny/gojq/compare/v0.12.21..v0.12.22) (2027-01-01)
+* fix function scope of modules to be isolated from other modules
+* fix `modulemeta` function to report search paths as written in the module
+* fix arguments of custom functions overwritten by later calls
+* fix string interpolation using functions defined by the user
+* fix path tracking for custom functions that share a built-in name
+* fix duplicate entries in `builtins` function with custom functions
+* fix destructuring in `reduce` and `foreach` within path expressions
+* fix optional indexing by query to evaluate the index against the input
+* fix breaking out of an outer label shadowed by an inner label of the same name
+* fix panic on label with identity body
+* fix stack imbalance on alternative operator with variable followed by constant
+* fix deleting paths from nil slices and maps, and `delpaths` function to
+  report an error without panic after deleting other paths
+* fix string indexing to preserve invalid UTF-8 bytes
+* fix `ascii_downcase` and `ascii_upcase` functions to preserve binary strings
+* fix `implode` function to emit replacement character for negative fractional code points
+* fix `@html` format to escape the null character
+* fix `contains` function to compare different booleans without an error
+* fix division of large integers with a finite fractional quotient
+* fix addition with null to keep the precision of number literals
+* fix outputting large numbers in YAML output
+* fix `input_filename` function after reading all files and stdin with `-n` option
+* fix reporting input read errors as parse errors
+* fix line number of query errors with leading newlines
+* fix alignment of error carets after tabs
+* fix parse error locations when stdin starts at a nonzero file offset
+* fix parsing short options with an argument like `-r=true`,
+  and to reject arguments of `--args` and `--jsonargs` options
+* fix nil pointer panic when `ModuleLoader` does not implement `LoadModule`
+* fix `gojq.Preview` to propagate non-limit panics on invalid types
+* support `-f -` to read the query from stdin
+* improve performance of string indexing and encoding small JSON objects
+
 ## [v0.12.21](https://github.com/itchyny/gojq/compare/v0.12.20..v0.12.21) (2026-12-15)
 * fix `import` and `include` directives to accept an array of search paths,
   and not to fall back to the library paths when search paths are specified
