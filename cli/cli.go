@@ -18,7 +18,7 @@ import (
 
 const name = "gojq"
 
-const version = "0.12.21"
+const version = "0.12.22"
 
 var revision = "HEAD"
 
