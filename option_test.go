@@ -413,6 +413,25 @@ func TestWithFunction(t *testing.T) {
 	}
 }
 
+func TestWithFunctionArgs(t *testing.T) {
+	query, err := gojq.Parse("[pair(1; 2), pair(3; 4)]")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := gojq.Compile(query,
+		gojq.WithFunction("pair", 2, 2, func(_ any, xs []any) any {
+			return xs
+		}),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := []any{[]any{1, 2}, []any{3, 4}}
+	if got, ok := code.Run(nil).Next(); !ok || !reflect.DeepEqual(got, expected) {
+		t.Errorf("expected: %v, got: %v", expected, got)
+	}
+}
+
 func TestWithFunctionDuplicateName(t *testing.T) {
 	options := []gojq.CompilerOption{
 		gojq.WithFunction("f", 0, 0, func(x any, _ []any) any {
