@@ -157,11 +157,14 @@ func (err *yamlParseError) Error() string {
 func markIndex(contents string, mark yaml.Mark) int {
 	var i int
 	for l := 1; l < mark.Line; l++ {
-		j := strings.IndexByte(contents[i:], '\n')
+		j := indexNewline(contents[i:])
 		if j < 0 {
 			return mark.Index
 		}
 		i += j + 1
+		if contents[i-1] == '\r' && i < len(contents) && contents[i] == '\n' {
+			i++
+		}
 	}
 	for c := 1; c < mark.Column && i < len(contents); c++ {
 		_, size := utf8.DecodeRuneInString(contents[i:])
