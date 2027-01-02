@@ -6197,6 +6197,14 @@
       "x": 42
     }
 
+- name: error function in path expressions
+  args:
+    - 'try path(error("\(.a) \(.b)")) catch ., try (error(.a + .b) = 3) catch .'
+  input: '{"a":1,"b":2}'
+  expected: |
+    "1 2"
+    3
+
 - name: error/1 function with null
   args:
     - 'error(null)'
@@ -6733,6 +6741,19 @@
     ["DEBUG:","value: {}"]
     ["DEBUG:",[{},{}]]
 
+- name: debug/1 function in path expressions
+  args:
+    - -c
+    - 'path(debug("\(.a) \(.b)").a), (debug(.a + .b, {a, b}) | .a) = 3'
+  input: '{"a":1,"b":2}'
+  expected: |
+    ["a"]
+    {"a":3,"b":2}
+  error: |
+    ["DEBUG:","1 2"]
+    ["DEBUG:",3]
+    ["DEBUG:",{"a":1,"b":2}]
+
 - name: stderr function
   args:
     - -c
@@ -7057,6 +7078,13 @@
     - 'halt_error(1.5)'
   input: 'null'
   exit_code: 1
+
+- name: halt_error function in path expressions
+  args:
+    - 'path(halt_error(.a + .b))'
+  input: '{"a":1,"b":2}'
+  error: '{"a":1,"b":2}'
+  exit_code: 3
 
 - name: halt_error/1 function with nan
   args:
