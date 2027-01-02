@@ -1049,3 +1049,23 @@ func TestWithInputIter(t *testing.T) {
 		t.Errorf("expected: %v, got: %v", expected, n)
 	}
 }
+
+func TestWithFunctionPathArguments(t *testing.T) {
+	query, err := gojq.Parse(`[path(f(.a)), path(f(.a; .b).c), path(f("\(.a) \(.b)").c)]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := gojq.Compile(query,
+		gojq.WithFunction("f", 1, 2, func(x any, _ []any) any { return x }),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, ok := code.Run(map[string]any{"a": 1, "b": 2}).Next()
+	if !ok {
+		t.Fatal("should emit a value but got no value")
+	}
+	if expected := []any{[]any{}, []any{"c"}, []any{"c"}}; !reflect.DeepEqual(got, expected) {
+		t.Errorf("expected: %v, got: %v", expected, got)
+	}
+}

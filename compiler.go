@@ -1098,7 +1098,7 @@ func (c *compiler) compileFunc(e *Func) error {
 			[3]any{fn.callback, len(e.Args), "custom:" + e.Name},
 			e.Args,
 			true,
-			-1,
+			0,
 		); err != nil {
 			return err
 		}
