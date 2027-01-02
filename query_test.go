@@ -536,6 +536,40 @@ func BenchmarkRun(b *testing.B) {
 	}
 }
 
+func TestArrayIndices(t *testing.T) {
+	query, err := gojq.Parse("[indices([1, 1]), index([1, 1]), rindex([1, 1]), indices([[2]])]")
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := []any{1, 1.0, 1, []any{2.0}}
+	want := []any{[]any{0, 1}, 0, 1, []any{3}}
+	if got, ok := query.Run(input).Next(); !ok || !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+}
+
+func BenchmarkArrayIndex(b *testing.B) {
+	input := make([]any, 4096)
+	for i := range input {
+		input[i] = i
+	}
+	for _, src := range []string{"index(4095)", "rindex(0)", "indices([2048, 2049])"} {
+		b.Run(src, func(b *testing.B) {
+			query, err := gojq.Parse(src)
+			if err != nil {
+				b.Fatal(err)
+			}
+			code, err := gojq.Compile(query)
+			if err != nil {
+				b.Fatal(err)
+			}
+			for b.Loop() {
+				code.Run(input).Next()
+			}
+		})
+	}
+}
+
 func BenchmarkStringIndex(b *testing.B) {
 	input := strings.Repeat("ab日😀", 4096)
 	for _, src := range []string{".[0]", ".[-1]", ".[8192]"} {
