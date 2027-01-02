@@ -1062,6 +1062,7 @@ func (c *compiler) compileFunc(e *Func) error {
 			setfork := c.lazy(func() *code {
 				return &code{op: opfork, v: len(c.codes)}
 			})
+			c.append(&code{op: opexpbegin})
 			if err := c.compileQuery(e.Args[0]); err != nil {
 				return err
 			}
@@ -1641,7 +1642,7 @@ func (c *compiler) compileCall(name string, args []*Query) error {
 	switch name {
 	case "_index", "_slice":
 		indexing = 1
-	case "getpath":
+	case "getpath", "error", "halt_error":
 		indexing = 0
 	default:
 		indexing = -1
