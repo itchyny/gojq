@@ -74,10 +74,13 @@ type flagopts struct {
 	ModulePaths   []string          `short:"L" long:"library-path" args:"dir" description:"directory to search modules from"`
 	Arg           map[string]string `long:"arg" args:"name value" description:"set a string value to a variable"`
 	ArgJSON       map[string]string `long:"argjson" args:"name value" description:"set a JSON value to a variable"`
+	ArgYAML       map[string]string `long:"argyaml" args:"name value" description:"set a YAML value to a variable"`
 	SlurpFile     map[string]string `long:"slurpfile" args:"name file" description:"set the JSON contents of a file to a variable"`
 	RawFile       map[string]string `long:"rawfile" args:"name file" description:"set the contents of a file to a variable"`
+	YAMLFile      map[string]string `long:"yamlfile" args:"name file" description:"set a YAML document from a file to a variable"`
 	Args          []any             `long:"args" positional:"" description:"consume remaining arguments as positional string values"`
 	JSONArgs      []any             `long:"jsonargs" positional:"" description:"consume remaining arguments as positional JSON values"`
+	YAMLArgs      []any             `long:"yamlargs" positional:"" description:"consume remaining arguments as positional YAML values"`
 	ExitStatus    bool              `short:"e" long:"exit-status" description:"exit 1 when the last value is false or null"`
 	Version       bool              `short:"v" long:"version" description:"display version information"`
 	Help          bool              `short:"h" long:"help" description:"display this help information"`
@@ -170,6 +173,14 @@ Usage:
 		cli.argnames = append(cli.argnames, "$"+k)
 		cli.argvalues = append(cli.argvalues, val)
 	}
+	for k, v := range opts.ArgYAML {
+		val, err := parseYAMLArg(newYAMLInputIter(strings.NewReader(v), "$"+k))
+		if err != nil {
+			return err
+		}
+		cli.argnames = append(cli.argnames, "$"+k)
+		cli.argvalues = append(cli.argvalues, val)
+	}
 	for k, v := range opts.SlurpFile {
 		val, err := slurpFile(v)
 		if err != nil {
@@ -186,22 +197,37 @@ Usage:
 		cli.argnames = append(cli.argnames, "$"+k)
 		cli.argvalues = append(cli.argvalues, string(val))
 	}
+	for k, v := range opts.YAMLFile {
+		val, err := parseYAMLArg(newFilesInputIter(newYAMLInputIter, []string{v}, nil))
+		if err != nil {
+			return err
+		}
+		cli.argnames = append(cli.argnames, "$"+k)
+		cli.argvalues = append(cli.argvalues, val)
+	}
 	named := make(map[string]any, len(cli.argnames))
 	for i, name := range cli.argnames {
 		named[name[1:]] = cli.argvalues[i]
 	}
+	// parseFlags pads each positional slice with nil at positions taken by the other flags.
 	positional := opts.Args
-	for i, v := range opts.JSONArgs {
-		if v != nil {
-			val, err := parseJSONArg(v.(string), "--jsonargs")
-			if err != nil {
-				return err
-			}
-			if i < len(positional) {
-				positional[i] = val
-			} else {
-				positional = append(positional, val)
-			}
+	for i := range max(len(opts.JSONArgs), len(opts.YAMLArgs)) {
+		var val any
+		switch {
+		case i < len(opts.JSONArgs) && opts.JSONArgs[i] != nil:
+			val, err = parseJSONArg(opts.JSONArgs[i].(string), "--jsonargs")
+		case i < len(opts.YAMLArgs) && opts.YAMLArgs[i] != nil:
+			val, err = parseYAMLArg(newYAMLInputIter(strings.NewReader(opts.YAMLArgs[i].(string)), "--yamlargs"))
+		default:
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if i < len(positional) {
+			positional[i] = val
+		} else {
+			positional = append(positional, val)
 		}
 	}
 	cli.argnames = append(cli.argnames, "$ARGS")
@@ -307,6 +333,24 @@ func parseJSONArg(value, name string) (any, error) {
 		char, _ := utf8.DecodeRuneInString(rest)
 		return nil, &jsonParseError{name, value, 0,
 			&jsonTrailingValueError{char, len(value) - len(rest) + 1}}
+	}
+	return v, nil
+}
+
+func parseYAMLArg(iter inputIter) (any, error) {
+	defer iter.Close()
+	v, ok := iter.Next()
+	if !ok {
+		return nil, fmt.Errorf("invalid yaml: %s: expected a document", iter.Name())
+	}
+	if err, ok := v.(error); ok {
+		return nil, err
+	}
+	if next, ok := iter.Next(); ok {
+		if err, ok := next.(error); ok {
+			return nil, err
+		}
+		return nil, fmt.Errorf("invalid yaml: %s: unexpected second document", iter.Name())
 	}
 	return v, nil
 }

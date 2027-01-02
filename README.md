@@ -33,6 +33,16 @@ gojq:
   - go
 ```
 
+Use `--argyaml name value` or `--yamlfile name file` to bind one YAML document
+to `$name` without changing the input format. With `--yamlargs`, each argument
+supplies one YAML value in `$ARGS.positional`. These options accept an explicit
+`null` and reject empty input or multiple documents.
+
+```sh
+ $ echo 'gojq' | gojq -Rr --argyaml config 'greeting: Hello' '$config.greeting + ", " + .'
+Hello, gojq
+```
+
 ## Installation
 
 ### Homebrew
