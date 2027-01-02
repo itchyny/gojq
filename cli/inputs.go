@@ -15,10 +15,11 @@ import (
 
 type inputReader struct {
 	io.Reader
-	rs    io.ReadSeeker
-	start int64
-	buf   *bytes.Buffer
-	err   error
+	rs      io.ReadSeeker
+	start   int64
+	buf     *bytes.Buffer
+	pending error
+	err     error
 }
 
 func newInputReader(r io.Reader) *inputReader {
@@ -32,8 +33,17 @@ func newInputReader(r io.Reader) *inputReader {
 }
 
 func (ir *inputReader) Read(p []byte) (int, error) {
+	if ir.pending != nil {
+		ir.err, ir.pending = ir.pending, nil
+		return 0, ir.err
+	}
 	n, err := ir.Reader.Read(p)
 	if err != nil && err != io.EOF {
+		if n > 0 {
+			// Don't mask a syntax error in the data with a later read error.
+			ir.pending = err
+			return n, nil
+		}
 		ir.err = err
 	}
 	return n, err
@@ -260,9 +270,10 @@ func (i *filesInputIter) Name() string {
 }
 
 type rawInputIter struct {
-	r     *bufio.Reader
-	fname string
-	err   error
+	r       *bufio.Reader
+	fname   string
+	pending error
+	err     error
 }
 
 func newRawInputIter(r io.Reader, fname string) inputIter {
@@ -273,11 +284,19 @@ func (i *rawInputIter) Next() (any, bool) {
 	if i.err != nil {
 		return nil, false
 	}
+	if i.pending != nil {
+		i.err, i.pending = i.pending, nil
+		return i.err, true
+	}
 	line, err := i.r.ReadString('\n')
 	if err != nil {
 		i.err = err
-		if err != io.EOF {
+		if err != io.EOF && line == "" {
 			return err, true
+		}
+		if err != io.EOF {
+			i.pending = err
+			i.err = nil
 		}
 		if line == "" {
 			return nil, false
