@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/google/go-cmp/cmp"
@@ -36,6 +37,67 @@ func (r *stringReader) Read(b []byte) (n int, err error) {
 		err = io.EOF
 	}
 	return
+}
+
+func TestCliInputReadError(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		args  []string
+		input string
+		want  string
+	}{
+		{"json", []string{"-Mc", "."}, "1 2\n", "1\n2\n{\"foo\":10}\n"},
+		{"stream", []string{"-Mc", "--stream", "."}, "1 2\n", "[[],1]\n[[],2]\n[[\"foo\"],10]\n[[\"foo\"]]\n"},
+		{"yaml", []string{"-Mc", "--yaml-input", "."}, "1\n---\n[2, 3, 4,\n", "1\n{\"foo\":10}\n"},
+		{"raw", []string{"-McRr", "."}, "1\n2\n", "1\n2\n{\"foo\":10}\n"},
+		{"raw-final-line", []string{"-McRr", "."}, "1\n2", "1\n2\n{\"foo\":10}\n"},
+		{"slurp", []string{"-Mcs", "."}, "1 2\n", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// Return the last bytes and a one-time read error together.
+			r := iotest.DataErrReader(iotest.TimeoutReader(strings.NewReader(tc.input)))
+			var stdout, stderr strings.Builder
+			cli := cli{inStream: r, outStream: &stdout, errStream: &stderr}
+			if code := cli.run(append(tc.args, "-", "testdata/1.json")); code != exitCodeDefaultErr {
+				t.Errorf("exit code: got %d, want %d", code, exitCodeDefaultErr)
+			}
+			if got := stdout.String(); got != tc.want {
+				t.Errorf("stdout: got %q, want %q", got, tc.want)
+			}
+			if got, want := stderr.String(), name+": "+iotest.ErrTimeout.Error()+"\n"; got != want {
+				t.Errorf("stderr: got %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestCliSyntaxErrorBeforeReadError(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		args []string
+	}{
+		{"json", []string{"-M", "."}},
+		{"stream", []string{"-M", "--stream", "."}},
+		{"yaml", []string{"-M", "--yaml-input", "."}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			run := func(r io.Reader) string {
+				var stderr strings.Builder
+				cli := cli{inStream: r, outStream: io.Discard, errStream: &stderr}
+				if code := cli.run(tc.args); code != exitCodeDefaultErr {
+					t.Fatalf("exit code: got %d, want %d", code, exitCodeDefaultErr)
+				}
+				return stderr.String()
+			}
+			// The invalid first byte is visible before the reader times out.
+			const input = "@\n1\n2\n3\n"
+			want := run(iotest.TimeoutReader(strings.NewReader(input)))
+			got := run(iotest.DataErrReader(iotest.TimeoutReader(strings.NewReader(input))))
+			if got != want {
+				t.Errorf("stderr: got %q, want %q", got, want)
+			}
+		})
+	}
 }
 
 func TestCliRun(t *testing.T) {
