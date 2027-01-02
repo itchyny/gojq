@@ -815,10 +815,18 @@ func splitString(s, t string) []any {
 	if s == "" {
 		return []any{}
 	}
-	ss := strings.Split(s, t)
-	xs := make([]any, len(ss))
-	for i, s := range ss {
-		xs[i] = s
+	var n int
+	if t == "" {
+		n = len([]rune(s))
+	} else {
+		n = strings.Count(s, t) + 1
+	}
+	if n == 1 {
+		return []any{s}
+	}
+	xs := make([]any, 0, n)
+	for part := range strings.SplitSeq(s, t) {
+		xs = append(xs, part)
 	}
 	return xs
 }
